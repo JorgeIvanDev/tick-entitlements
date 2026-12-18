@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck and tests (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies (locked)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            echo "::warning::package-lock.json is missing; installing the exact pins in package.json. Commit the generated lockfile."
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Typecheck against real @bsv/sdk types and build
+        run: npm run build
+
+      - name: v0.1 suite (19 original tests) and audit probes
+        run: npm run test:legacy
+
+      - name: Protocol core tests
+        run: npm run test:core
+
+      - name: SDK interop and testnet-client tests (offline, no keys)
+        run: npm run test:chain
+
+      - name: Build demo
+        run: npm run build:web
+
+      - name: Guards (no mainnet endpoints, no key material)
+        run: node scripts/check-guards.mjs

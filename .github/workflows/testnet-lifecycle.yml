@@ -1,0 +1,39 @@
+name: Testnet lifecycle (manual)
+
+# Runs the full issue -> transfer -> redeem demonstration with attacks on BSV
+# TESTNET and uploads the evidence JSON. Needs the repository secret
+# TICK_TESTNET_KEYS = contents of .secrets/testnet-keys.json produced by
+# `npm run build && npm run testnet:keys` on a trusted machine, with the
+# merchant address funded from a testnet faucet. Never put mainnet keys here.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Write testnet keys from secret
+        env:
+          TICK_TESTNET_KEYS: ${{ secrets.TICK_TESTNET_KEYS }}
+        run: |
+          if [ -z "$TICK_TESTNET_KEYS" ]; then echo "::error::Add the TICK_TESTNET_KEYS repository secret"; exit 1; fi
+          umask 077 && mkdir -p .secrets && printf '%s' "$TICK_TESTNET_KEYS" > .secrets/testnet-keys.json
+      - name: Run lifecycle
+        run: TICK_NETWORK=test node dist/cli/lifecycle.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testnet-evidence
+          path: evidence/*.json
+          if-no-files-found: warn

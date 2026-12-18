@@ -4,8 +4,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { bytesToHex } from '../protocol/bytes.js';
 import { assertTestnet } from '../protocol/network.js';
 import { DemoRun, ROLES } from '../chain/demo-flow.js';
+import type { DemoKeys } from '../chain/demo-flow.js';
+import { TestnetKey } from '../chain/sdk.js';
 import { TestnetClient } from '../chain/testnet.js';
-import { loadKeys } from './keys.js';
+import { readKeyFile } from './keys.js';
+
+function loadKeys(): DemoKeys {
+  const wifs = readKeyFile();
+  return Object.fromEntries(ROLES.map((r) => [r, TestnetKey.fromWif(wifs[r] ?? '')])) as DemoKeys;
+}
 
 export function evidenceJson(value: unknown): string {
   return JSON.stringify(value, (_k, v) => (v instanceof Uint8Array ? bytesToHex(v) : typeof v === 'bigint' ? v.toString() : v), 2);

@@ -132,9 +132,9 @@ export async function runSelfTest(report) {
       }
     };
     return (
-      refuses(() => P.assertTestnetEndpoint('https://arcade-us-1.bsvblockchain.tech/tx')) &&
+      refuses(() => P.assertTestnetEndpoint('https://arcade-us-1.bsvblockchain.tech/tx')) && // guard-allow: mainnet URL the guard must refuse
       refuses(() => P.decodeTestnetAddress('1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH', sdkCrypto.sha256)) &&
-      refuses(() => P.decodeTestnetWif('KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn', sdkCrypto.sha256))
+      refuses(() => P.decodeTestnetWif('KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn', sdkCrypto.sha256)) // guard-allow: public vector (private key = 1)
     );
   });
 }
