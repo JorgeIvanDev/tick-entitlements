@@ -8,3 +8,5 @@ web/lib/
 .env.*
 evidence/private/
 .vercel/
+web/index.html
+.build-commit
