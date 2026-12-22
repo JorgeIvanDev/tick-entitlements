@@ -115,12 +115,13 @@ test('SDK-built attacks: unauthorized signer, double spend, duplicate redemption
   assert.equal(w.index.lookup(id).status, 'redeemed');
   assert.equal(w.index.lookup(id).history.at(-1).txid, r1.id('hex'));
 
-  const fields = P.parseVoucherLockingScript(P.hexToBytes(genesis.outputs[0].lockingScript.toHex())).fields;
-  const inflated = fields.slice();
-  inflated[4] = P.u64be(999999n);
   const w2 = await sdkWorld();
   const { tx: g2, voucher: v2 } = await buildIssueTx({ merchant: w2.merchant, anchor: w2.slot(0), recipientPubKey: w2.alice.publicKey, cents: 2500, termsDigest: P.termsDigestOf(sdkCrypto, 'terms') });
   w2.index.admit(txView(g2), { sources: [txView(w2.split)] });
+  // Alter the value of THIS voucher (same id), not another voucher's fields.
+  const fields = P.parseVoucherLockingScript(P.hexToBytes(g2.outputs[0].lockingScript.toHex())).fields;
+  const inflated = fields.slice();
+  inflated[4] = P.u64be(999999n);
   const altered = await buildTransferTx({ voucher: { sourceTransaction: g2, vout: 0 }, owner: w2.alice, newOwnerPubKey: w2.bob.publicKey, feeSource: w2.slot(3), feePayer: w2.sponsor, fieldsOverride: inflated });
   assert.equal(verifyScriptsLocally(altered), true, 'chain-valid: the script only checks the owner signature');
   w2.index.admit(txView(altered));
