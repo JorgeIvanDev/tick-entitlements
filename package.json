@@ -6,20 +6,22 @@
   "description": "TICK1 voucher entitlements on BSV testnet: merchant-signed, owner-locked, lineage-verified. Testnet only.",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:local": "tsc -p tsconfig.local.json",
     "build:web": "node scripts/build-web.mjs",
-    "test": "npm run build && npm run test:legacy && npm run test:legacy-v012 && npm run test:core && npm run test:chain",
+    "test": "npm run build && npm run test:legacy && npm run test:legacy-v012 && npm run test:core && npm run test:ledger && npm run test:chain",
     "test:legacy": "tsc -p legacy/v0.1/tsconfig.json && node --test legacy/v0.1/test/*.test.mjs legacy/v0.1/audit/*.test.mjs",
     "test:legacy-v012": "tsc -p legacy/v0.1.2/tsconfig.json && node --test legacy/v0.1.2/test/*.test.mjs",
     "test:core": "node --test test/core/*.test.mjs",
-    "test:chain": "node --test test/chain/*.test.mjs",
-    "test:offline": "npm run build:local && npm run test:legacy && npm run test:legacy-v012 && npm run test:core",
+    "test:chain": "node --no-warnings --test test/chain/*.test.mjs",
+    "test:offline": "npm run build:local && npm run test:legacy && npm run test:legacy-v012 && npm run test:core && npm run test:ledger",
     "testnet:keys": "node dist/cli/keys.js",
-    "testnet:lifecycle": "node dist/cli/lifecycle.js"
+    "testnet:lifecycle": "node dist/cli/lifecycle.js",
+    "test:ledger": "node --no-warnings --test test/ledger/*.test.mjs",
+    "test:processes": "node --no-warnings --test test/ledger/processes.test.mjs test/ledger/crash.test.mjs"
   },
   "dependencies": {
     "@bsv/sdk": "4.0.1"

@@ -50,6 +50,14 @@ jobs:
       - name: Protocol core tests
         run: set -o pipefail; npm run test:core 2>&1 | tee ci-out/core.log
 
+      - name: Durable ledger tests (signed transactions, separate processes, SIGKILL)
+        run: set -o pipefail; npm run test:ledger 2>&1 | tee ci-out/ledger.log
+
+      - name: Repeat process and crash tests to surface races
+        run: |
+          set -o pipefail
+          for i in 1 2 3 4 5; do npm run test:processes 2>&1 | tee -a ci-out/ledger-repeat.log || exit 1; done
+
       - name: SDK interop and testnet-client tests (offline, no keys)
         run: set -o pipefail; npm run test:chain 2>&1 | tee ci-out/chain.log
 

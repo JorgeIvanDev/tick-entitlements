@@ -1,0 +1,63 @@
+// Connects the durable ledger to BSV testnet: broadcast through the official broadcaster, evidence
+// and headers from WhatsOnChain. Every answer is re-verified by src/ledger/proof.ts, so the explorer
+// can withhold evidence but cannot forge inclusion without doing the header's proof of work.
+// Limit: this adapter does not look up conflicting spends, so a double-spent operation stays 'unknown'.
+import { Transaction } from '@bsv/sdk';
+import { bytesToHex, concatBytes, hexToBytes, reverseBytes, u32le } from '../protocol/bytes.js';
+import type { Bytes } from '../protocol/bytes.js';
+import { nodeCrypto } from '../crypto/node.js';
+import { TESTNET_ENDPOINTS, assertTestnetEndpoint } from '../protocol/network.js';
+import { txidOf } from '../protocol/tx.js';
+import type { HeaderSource } from '../ledger/proof.js';
+import type { Evidence } from '../ledger/store.js';
+import type { ChainPort } from '../ledger/worker.js';
+import type { BroadcastResult } from './testnet.js';
+
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export function headerHex(b: { version: number; previousblockhash?: string; merkleroot: string; time: number; bits: string; nonce: number }): string {
+  const rev = (h: string): Bytes => reverseBytes(hexToBytes(h));
+  return bytesToHex(concatBytes(u32le(b.version), rev(b.previousblockhash || '0'.repeat(64)), rev(b.merkleroot), u32le(b.time), u32le(Number.parseInt(b.bits, 16)), u32le(b.nonce)));
+}
+
+export function testnetLedgerChain(o: { broadcaster: { broadcast(tx: Transaction): Promise<BroadcastResult> }; fetch?: FetchLike }): ChainPort {
+  const doFetch: FetchLike = o.fetch ?? ((u, i) => globalThis.fetch(u, i));
+  /** null = not found. Any other failure throws, so an outage is never read as "not mined". */
+  const get = async <T>(path: string): Promise<T | null> => {
+    const res = await doFetch(assertTestnetEndpoint(`${TESTNET_ENDPOINTS.whatsOnChainApi}/${path}`), { headers: { Accept: 'application/json' } });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`explorer returned HTTP ${res.status}`);
+    return (await res.json()) as T;
+  };
+  const headers: HeaderSource = {
+    async headerAt(height) {
+      const b = await get<Parameters<typeof headerHex>[0]>(`block/height/${height}`);
+      return b ? headerHex(b) : null;
+    },
+    async tipHeight() {
+      const i = await get<{ blocks?: number }>('chain/info');
+      if (!Number.isSafeInteger(i?.blocks)) throw new Error('explorer returned no tip height');
+      return i!.blocks!;
+    },
+  };
+  return {
+    headers,
+    async broadcast(raw, sources) {
+      const tx = Transaction.fromHex(bytesToHex(raw));
+      const byId = new Map(sources.map((s) => [txidOf(s, nodeCrypto.sha256), s]));
+      for (const input of tx.inputs) {
+        const s = byId.get(input.sourceTXID ?? '');
+        if (s) input.sourceTransaction = Transaction.fromHex(bytesToHex(s));
+      }
+      await o.broadcaster.broadcast(tx); // the reply is advisory: only a verified proof settles an operation
+    },
+    async evidence(raw): Promise<Evidence | null> {
+      const txid = txidOf(raw, nodeCrypto.sha256);
+      const info = await get<{ blockheight?: number }>(`tx/hash/${txid}`);
+      if (!info || !Number.isSafeInteger(info.blockheight) || info.blockheight! < 0) return null;
+      const list = await get<{ index: number; nodes: string[] }[] | { index: number; nodes: string[] }>(`tx/${txid}/proof/tsc`);
+      const p = Array.isArray(list) ? list[0] : list;
+      return p ? { proof: { height: info.blockheight!, index: p.index, nodes: p.nodes } } : null;
+    },
+  };
+}

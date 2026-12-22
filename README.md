@@ -27,10 +27,13 @@ Protocol specification: [docs/PROTOCOL.md](docs/PROTOCOL.md). Official SDK, BRC-
 src/protocol/   dependency-free core (Node + browsers): fields, signatures, scripts,
                 tx parser + sighash, VoucherIndex, IssuanceService, SpendJournal, guard
 src/crypto/     node:crypto CryptoPort
+src/ledger/     durable SQLite ledger, workers, proofs, signed HTTP API (server only)
+sim/            simulated chain for tests; not a network
 src/chain/      @bsv/sdk 4.0.1: tx builders, SDK CryptoPort, testnet client, demo flow
 src/cli/        keys.ts (offline key generation), lifecycle.ts (testnet run + evidence)
 web/, api/      mobile demo (in-browser keys, offline self-test) + testnet-only relay
 test/core/      46 tests with real signed transactions (run anywhere)
+test/ledger/    46 ledger tests, including separate-process and SIGKILL tests
 test/chain/     SDK interop + client tests (need the real SDK; run in CI)
 legacy/v0.1/    original model, its 19 tests, and the 11 audit probes
 ```
@@ -44,7 +47,7 @@ npm run build:web    # demo into web/
 node scripts/check-guards.mjs
 ```
 
-Offline (no npm access): `npm run test:offline` builds with the any-typed SDK shim and runs the legacy and core suites. SDK-dependent code is not exercised there.
+Offline (no npm access): `npm run test:offline` builds with the any-typed SDK shim and runs the legacy, core and ledger suites. SDK-dependent code is not exercised there.
 
 ### Testnet demonstration
 
@@ -72,4 +75,5 @@ The same flow runs in the browser demo (`web/`), with keys generated and kept in
 - Private keys never leave the machine that generated them, are never printed, and are never committed. CI fails if key-shaped strings or mainnet endpoints appear in shipped code.
 - The SDK's default fee model, broadcaster and chain tracker point at mainnet services; v0.2 never uses them (see SDK-REVIEW.md).
 - The demo relay accepts only allowlisted testnet paths, and the page's CSP restricts the browser to its own origin.
-- Not yet built: a durable transactional store (the issuance and journal stores are behind interfaces), a BRC-100 wallet adapter, and an overlay host. See SDK-REVIEW.md.
+- The durable store and its limits are described in [docs/LEDGER.md](docs/LEDGER.md).
+- Not yet built: a BRC-100 wallet adapter and an overlay host. See SDK-REVIEW.md.
