@@ -1,0 +1,17 @@
+name: ci
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: {fail-fast: false, matrix: {node: [22, 24]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "${{ matrix.node }}"}
+      # No lockfile yet: the authoring environment had no registry access. TypeScript is pinned exactly.
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - name: Repeat the process and crash tests to surface races
+        run: for i in 1 2 3 4 5; do npm run test:processes || exit 1; done
