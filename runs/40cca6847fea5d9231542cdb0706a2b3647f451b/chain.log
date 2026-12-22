@@ -1,0 +1,80 @@
+
+> tick-entitlements@0.2.0 test:chain
+> node --test test/chain/*.test.mjs
+
+TAP version 13
+# Subtest: CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+ok 1 - CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+  ---
+  duration_ms: 201.399005
+  type: 'test'
+  ...
+# Subtest: TestnetKey: core address/WIF encoding matches the SDK
+ok 2 - TestnetKey: core address/WIF encoding matches the SDK
+  ---
+  duration_ms: 8.215481
+  type: 'test'
+  ...
+# Subtest: voucher lock is decodable by the official PushDrop template
+ok 3 - voucher lock is decodable by the official PushDrop template
+  ---
+  duration_ms: 7.814405
+  type: 'test'
+  ...
+# Subtest: core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+ok 4 - core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+  ---
+  duration_ms: 22.138537
+  type: 'test'
+  ...
+# Subtest: SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+ok 5 - SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+  ---
+  duration_ms: 71.323204
+  type: 'test'
+  ...
+# Subtest: SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+ok 6 - SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+  ---
+  duration_ms: 121.133131
+  type: 'test'
+  ...
+# Subtest: toLockingScript preserves bytes exactly
+ok 7 - toLockingScript preserves bytes exactly
+  ---
+  duration_ms: 0.716615
+  type: 'test'
+  ...
+# Subtest: direct mode only ever requests allowlisted testnet URLs
+ok 8 - direct mode only ever requests allowlisted testnet URLs
+  ---
+  duration_ms: 32.130317
+  type: 'test'
+  ...
+# Subtest: mainnet addresses are refused before any request is made
+ok 9 - mainnet addresses are refused before any request is made
+  ---
+  duration_ms: 0.705752
+  type: 'test'
+  ...
+# Subtest: explorer responses are re-hashed: a transaction with the wrong txid is refused
+ok 10 - explorer responses are re-hashed: a transaction with the wrong txid is refused
+  ---
+  duration_ms: 2.371638
+  type: 'test'
+  ...
+# Subtest: relay mode routes through the same-origin relay and interprets broadcaster statuses
+ok 11 - relay mode routes through the same-origin relay and interprets broadcaster statuses
+  ---
+  duration_ms: 0.697048
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 712.77556
