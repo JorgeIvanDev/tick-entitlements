@@ -1,6 +1,6 @@
 {
   "name": "tick-entitlements",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "TICK1 voucher entitlements on BSV testnet: merchant-signed, owner-locked, lineage-verified. Testnet only.",
