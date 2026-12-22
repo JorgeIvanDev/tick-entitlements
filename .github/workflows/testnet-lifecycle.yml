@@ -1,19 +1,27 @@
 name: Testnet lifecycle (manual)
 
-# Runs the full issue -> transfer -> redeem demonstration with attacks on BSV
-# TESTNET and uploads the evidence JSON. Needs the repository secret
-# TICK_TESTNET_KEYS = contents of .secrets/testnet-keys.json produced by
-# `npm run build && npm run testnet:keys` on a trusted machine, with the
-# merchant address funded from a testnet faucet. Never put mainnet keys here.
+# Manual only. Two modes:
+#   status: print the five testnet addresses and the merchant balance (no keys printed).
+#   run:    issue -> transfer -> redeem plus the attack attempts on BSV TESTNET.
+# Needs the repository secret TICK_TESTNET_KEYS = contents of .secrets/testnet-keys.json,
+# generated on a trusted machine with `npm run build:local && npm run testnet:keys`
+# (or `npm install && npm run build && npm run testnet:keys`). The secret is read only
+# by the "test" job; the publishing job has no access to it. Never put mainnet keys here.
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'status = addresses and balance only; run = full testnet lifecycle'
+        type: choice
+        options: [status, run]
+        default: status
 
 permissions:
   contents: read
 
 jobs:
-  testnet:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -29,11 +37,54 @@ jobs:
         run: |
           if [ -z "$TICK_TESTNET_KEYS" ]; then echo "::error::Add the TICK_TESTNET_KEYS repository secret"; exit 1; fi
           umask 077 && mkdir -p .secrets && printf '%s' "$TICK_TESTNET_KEYS" > .secrets/testnet-keys.json
+      - name: Status
+        if: inputs.mode == 'status'
+        run: mkdir -p evidence && TICK_NETWORK=test node dist/cli/status.js 2>&1 | tee evidence/status.log
       - name: Run lifecycle
-        run: TICK_NETWORK=test node dist/cli/lifecycle.js
+        if: inputs.mode == 'run'
+        run: mkdir -p evidence && set -o pipefail && TICK_NETWORK=test node dist/cli/lifecycle.js 2>&1 | tee evidence/lifecycle.log
+      - name: Keep keys out of the artifact
+        if: always()
+        run: rm -rf .secrets
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: testnet-evidence
-          path: evidence/*.json
+          path: |
+            evidence/*.json
+            evidence/*.log
           if-no-files-found: warn
+
+  publish:
+    name: Publish evidence to the ci-logs branch (no secrets in this job)
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: testnet-evidence
+          path: evidence
+        continue-on-error: true
+      - name: Commit evidence
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -e
+          git init -q publish && cd publish
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads origin ci-logs >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin ci-logs && git checkout -q -b ci-logs FETCH_HEAD
+          else
+            git checkout -q --orphan ci-logs
+          fi
+          dir="testnet/${{ github.run_id }}"
+          mkdir -p "$dir"
+          cp -r ../evidence/. "$dir/" 2>/dev/null || echo "no evidence" > "$dir/EMPTY"
+          echo "mode=${{ inputs.mode }} sha=${SHA} run=${{ github.run_id }}" > "$dir/META"
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "testnet ${{ inputs.mode }} run ${{ github.run_id }}"
+          git push -q origin ci-logs
