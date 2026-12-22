@@ -1,0 +1,26 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {Ledger} from '../dist/ledger.js';
+const data={id:'v1',merchant:'cafe',cents:5000,termsHash:'a'.repeat(64),owner:'alice',paymentRef:'p1',outpoint:'mock:0'};
+const setup=()=>{const l=new Ledger(['cafe','gym']);l.issue('cafe',data);return l;};
+test('issue and account in cents',()=>{const l=setup();assert.equal(l.get('v1').cents,5000);assert.equal(l.outstanding('cafe'),5000n);});
+test('unknown merchant cannot issue',()=>assert.throws(()=>new Ledger([]).issue('cafe',data),/unauthorized/));
+test('other merchant cannot issue',()=>assert.throws(()=>new Ledger(['cafe','gym']).issue('gym',data),/unauthorized/));
+test('invalid monetary values',()=>{for(const cents of [0,-1,1.1,Infinity,NaN,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>new Ledger(['cafe']).issue('cafe',{...data,cents}),/denomination/);});
+test('invalid commitment',()=>assert.throws(()=>new Ledger(['cafe']).issue('cafe',{...data,termsHash:'bad'}),/hash/));
+test('duplicate payment is idempotent',()=>{const l=setup();assert.equal(l.issue('cafe',data),l.get('v1'));assert.equal(l.outstanding('cafe'),5000n);});
+test('mismatched replay rejected',()=>assert.throws(()=>setup().issue('cafe',{...data,cents:6000}),/replay/));
+test('duplicate voucher id rejected',()=>assert.throws(()=>setup().issue('cafe',{...data,paymentRef:'p2',outpoint:'mock:2'}),/exists/));
+test('duplicate outpoint rejected',()=>assert.throws(()=>setup().issue('cafe',{...data,id:'v2',paymentRef:'p2'}),/reused/));
+test('transfer preserves terms and denomination',()=>{const l=setup();const v=l.transfer('alice','v1','mock:0','bob','mock:1');assert.equal(v.cents,5000);assert.equal(v.termsHash,data.termsHash);assert.equal(v.merchant,'cafe');assert.equal(v.owner,'bob');assert.equal(l.outstanding('cafe'),5000n);});
+test('wrong owner cannot transfer',()=>assert.throws(()=>setup().transfer('eve','v1','mock:0','bob','mock:1'),/unauthorized/));
+test('old state cannot be spent after transfer',()=>{const l=setup();l.transfer('alice','v1','mock:0','bob','mock:1');assert.throws(()=>l.transfer('alice','v1','mock:0','eve','mock:2'),/stale/);});
+test('cannot reuse historic outpoint',()=>{const l=setup();l.transfer('alice','v1','mock:0','bob','mock:1');assert.throws(()=>l.transfer('bob','v1','mock:1','alice','mock:0'),/reused/);});
+test('redemption needs both parties',()=>{const l=setup();assert.throws(()=>l.redeem('eve','cafe','v1','mock:0'),/unauthorized/);assert.throws(()=>l.redeem('alice','gym','v1','mock:0'),/unauthorized/);});
+test('redeem once then liability is zero',()=>{const l=setup();l.redeem('alice','cafe','v1','mock:0');assert.equal(l.outstanding('cafe'),0n);assert.throws(()=>l.redeem('alice','cafe','v1','mock:0'),/inactive/);assert.throws(()=>l.transfer('alice','v1','mock:0','bob','mock:1'),/inactive/);});
+test('after transfer only new owner redeems',()=>{const l=setup();l.transfer('alice','v1','mock:0','bob','mock:1');assert.throws(()=>l.redeem('alice','cafe','v1','mock:1'),/unauthorized/);assert.equal(l.redeem('bob','cafe','v1','mock:1').status,'redeemed');});
+test('returned state cannot be mutated',()=>assert.throws(()=>{setup().get('v1').cents=100000;},TypeError));
+test('merchant liabilities isolated',()=>{const l=setup();l.issue('gym',{...data,id:'v2',merchant:'gym',cents:9000,outpoint:'mock:2'});assert.equal(l.outstanding('gym'),9000n);assert.equal(l.outstanding('cafe'),5000n);});
+test('replay after transfer returns current state without reissuing',()=>{const l=setup();l.transfer('alice','v1','mock:0','bob','mock:1');assert.equal(l.issue('cafe',data).owner,'bob');assert.equal(l.outstanding('cafe'),5000n);});
+
+test('retry with rebuilt transaction candidate does not issue twice',()=>{const l=setup();assert.equal(l.issue('cafe',{...data,outpoint:'mock:retry'}).outpoint,'mock:0');assert.equal(l.outstanding('cafe'),5000n);});
+test('payment replay after redemption cannot resurrect voucher',()=>{const l=setup();l.redeem('alice','cafe','v1','mock:0');assert.equal(l.issue('cafe',{...data,outpoint:'mock:retry'}).status,'redeemed');assert.equal(l.outstanding('cafe'),0n);});
+test('payment replay cannot change recipient',()=>assert.throws(()=>setup().issue('cafe',{...data,owner:'eve',outpoint:'mock:retry'}),/replay/));

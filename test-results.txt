@@ -1,0 +1,194 @@
+
+> tick-entitlements-prototype@0.1.2 test
+> npm run build && node --test test/*.test.mjs
+
+
+> tick-entitlements-prototype@0.1.2 build
+> tsc -p tsconfig.json
+
+TAP version 13
+# (node:555) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 100 repeated reservations across two connections
+ok 1 - 100 repeated reservations across two connections
+  ---
+  duration_ms: 25.437412
+  type: 'test'
+  ...
+# Subtest: restart before broadcast preserves exact candidate
+ok 2 - restart before broadcast preserves exact candidate
+  ---
+  duration_ms: 11.744431
+  type: 'test'
+  ...
+# Subtest: restart after broadcast intent retains unknown state
+ok 3 - restart after broadcast intent retains unknown state
+  ---
+  duration_ms: 9.245913
+  type: 'test'
+  ...
+# Subtest: changed recipient or amount rejected
+ok 4 - changed recipient or amount rejected
+  ---
+  duration_ms: 4.936688
+  type: 'test'
+  ...
+# Subtest: candidate cannot be replaced even after lost response
+ok 5 - candidate cannot be replaced even after lost response
+  ---
+  duration_ms: 7.440392
+  type: 'test'
+  ...
+# Subtest: conflict terminal and wrong digest rejected
+ok 6 - conflict terminal and wrong digest rejected
+  ---
+  duration_ms: 6.07637
+  type: 'test'
+  ...
+# Subtest: no evidence leaves unknown, cannot verify prepared candidate
+ok 7 - no evidence leaves unknown, cannot verify prepared candidate
+  ---
+  duration_ms: 9.438686
+  type: 'test'
+  ...
+# Subtest: issue and account in cents
+ok 8 - issue and account in cents
+  ---
+  duration_ms: 1.228213
+  type: 'test'
+  ...
+# Subtest: unknown merchant cannot issue
+ok 9 - unknown merchant cannot issue
+  ---
+  duration_ms: 0.665247
+  type: 'test'
+  ...
+# Subtest: other merchant cannot issue
+ok 10 - other merchant cannot issue
+  ---
+  duration_ms: 0.186424
+  type: 'test'
+  ...
+# Subtest: invalid monetary values
+ok 11 - invalid monetary values
+  ---
+  duration_ms: 0.269345
+  type: 'test'
+  ...
+# Subtest: invalid commitment
+ok 12 - invalid commitment
+  ---
+  duration_ms: 0.320401
+  type: 'test'
+  ...
+# Subtest: duplicate payment is idempotent
+ok 13 - duplicate payment is idempotent
+  ---
+  duration_ms: 0.226643
+  type: 'test'
+  ...
+# Subtest: mismatched replay rejected
+ok 14 - mismatched replay rejected
+  ---
+  duration_ms: 0.285439
+  type: 'test'
+  ...
+# Subtest: duplicate voucher id rejected
+ok 15 - duplicate voucher id rejected
+  ---
+  duration_ms: 0.184821
+  type: 'test'
+  ...
+# Subtest: duplicate outpoint rejected
+ok 16 - duplicate outpoint rejected
+  ---
+  duration_ms: 0.476379
+  type: 'test'
+  ...
+# Subtest: transfer preserves terms and denomination
+ok 17 - transfer preserves terms and denomination
+  ---
+  duration_ms: 0.581203
+  type: 'test'
+  ...
+# Subtest: wrong owner cannot transfer
+ok 18 - wrong owner cannot transfer
+  ---
+  duration_ms: 0.278468
+  type: 'test'
+  ...
+# Subtest: old state cannot be spent after transfer
+ok 19 - old state cannot be spent after transfer
+  ---
+  duration_ms: 0.269425
+  type: 'test'
+  ...
+# Subtest: cannot reuse historic outpoint
+ok 20 - cannot reuse historic outpoint
+  ---
+  duration_ms: 0.207474
+  type: 'test'
+  ...
+# Subtest: redemption needs both parties
+ok 21 - redemption needs both parties
+  ---
+  duration_ms: 0.281784
+  type: 'test'
+  ...
+# Subtest: redeem once then liability is zero
+ok 22 - redeem once then liability is zero
+  ---
+  duration_ms: 0.218411
+  type: 'test'
+  ...
+# Subtest: after transfer only new owner redeems
+ok 23 - after transfer only new owner redeems
+  ---
+  duration_ms: 0.195187
+  type: 'test'
+  ...
+# Subtest: returned state cannot be mutated
+ok 24 - returned state cannot be mutated
+  ---
+  duration_ms: 1.260941
+  type: 'test'
+  ...
+# Subtest: merchant liabilities isolated
+ok 25 - merchant liabilities isolated
+  ---
+  duration_ms: 0.171622
+  type: 'test'
+  ...
+# Subtest: replay after transfer returns current state without reissuing
+ok 26 - replay after transfer returns current state without reissuing
+  ---
+  duration_ms: 0.153055
+  type: 'test'
+  ...
+# Subtest: retry with rebuilt transaction candidate does not issue twice
+ok 27 - retry with rebuilt transaction candidate does not issue twice
+  ---
+  duration_ms: 0.125244
+  type: 'test'
+  ...
+# Subtest: payment replay after redemption cannot resurrect voucher
+ok 28 - payment replay after redemption cannot resurrect voucher
+  ---
+  duration_ms: 0.134988
+  type: 'test'
+  ...
+# Subtest: payment replay cannot change recipient
+ok 29 - payment replay cannot change recipient
+  ---
+  duration_ms: 0.14981
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 143.436385
