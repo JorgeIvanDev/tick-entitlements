@@ -81,7 +81,7 @@ jobs:
           name: ci-out
           path: ci-out
         continue-on-error: true
-      - name: Commit logs (test output only: no keys are present in this workflow)
+      - name: "Commit logs (test output only, no keys exist in this workflow)"
         env:
           SHA: ${{ github.sha }}
           REF: ${{ github.ref_name }}
