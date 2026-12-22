@@ -1,1 +1,18 @@
-{"name":"tick-entitlements-prototype","version":"0.1.2","private":true,"type":"module","scripts":{"build":"tsc -p tsconfig.json","test":"npm run build && node --test test/*.test.mjs"},"devDependencies":{"typescript":"5.8.3"},"engines":{"node":">=22"}}
+{
+  "name": "tick-entitlements-prototype",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --no-warnings --test test/*.test.mjs",
+    "test:reference": "npm run build && node --no-warnings --test test/ledger.test.mjs test/journal.test.mjs",
+    "test:processes": "node --no-warnings --test test/processes.test.mjs test/crash.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
