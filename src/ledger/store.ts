@@ -350,28 +350,54 @@ export class Store {
    * Re-verify confirmed operations (reorg check). A failed proof freezes the voucher; recovery thaws it.
    * An outage is not a reorg: an operation whose block cannot be fetched keeps its state. The others
    * are still checked, and then this rejects, so an incomplete audit never looks like a clean one.
+   * `depth` skips operations with more confirmations than that, unless their proof has already failed.
    */
-  async auditProofs(headers: HeaderSource, minConfirmations: number): Promise<string[]> {
+  async auditProofs(headers: HeaderSource, minConfirmations: number, depth = Infinity): Promise<string[]> {
     const bad: string[] = [];
+    const blocks = new Map<number, Promise<string | null>>(); // each block is fetched once
+    const blockAt = (h: number): Promise<string | null> => { const b = blocks.get(h) ?? (async () => headers.headerAt(h))(); blocks.set(h, b); return b; };
+    let due = 0;
     const ops = this.#all<Operation>("SELECT * FROM operations WHERE state='confirmed'");
     const tip = ops.length ? await headers.tipHeight() : 0;
     const unread: string[] = [];
     for (const op of ops) {
       const e = JSON.parse(op.evidence!) as InclusionProof & { blockHash: string };
+      if (op.proof_ok === 1 && tip - e.height + 1 > depth) continue;
+      due++;
       let header: string | null;
-      try { header = await headers.headerAt(e.height); } catch (x) { unread.push((x as Error).message); continue; }
+      try { header = await blockAt(e.height); } catch (x) { unread.push((x as Error).message); continue; }
       const seen: HeaderSource = { headerAt: () => header, tipHeight: () => tip };
       let ok = 0;
       try { ok = (await verifyInclusion({ network: this.network, rawTx: Uint8Array.from(op.candidate!), proof: e, headers: seen, minConfirmations })).blockHash === e.blockHash ? 1 : 0; } catch { /* stays 0 */ }
       if (!ok) bad.push(op.id);
       if (ok !== op.proof_ok) this.#tx(() => {
-        this.#run('UPDATE operations SET proof_ok=? WHERE id=?', ok, op.id);
+        // Another worker may have renewed the proof while this one was checking the old one.
+        if (this.#run('UPDATE operations SET proof_ok=? WHERE id=? AND evidence=?', ok, op.id, op.evidence!) !== 1) return;
         if (!ok) this.#run('UPDATE vouchers SET frozen=1 WHERE id=?', op.voucher_id);
-        else this.#run("UPDATE vouchers SET frozen=0 WHERE id=? AND NOT EXISTS(SELECT 1 FROM operations o WHERE o.voucher_id=vouchers.id AND ((o.state='confirmed' AND o.proof_ok=0) OR (o.state='conflict' AND o.kind<>'issue')))", op.voucher_id);
+        else this.#thaw(op.voucher_id);
         this.#log(op.id, ok ? 'proof-restored' : 'proof-invalidated');
       });
     }
-    if (unread.length) throw new Error(`audit incomplete: ${unread.length} of ${ops.length} operations could not be checked: ${unread[0]}`);
+    if (unread.length) throw new Error(`audit incomplete: ${unread.length} of ${due} operations could not be checked: ${unread[0]}`);
     return bad;
+  }
+  /** Unfreezes a voucher only when every one of its confirmed operations is proven and none was displaced. */
+  #thaw(voucherId: string): void {
+    this.#run("UPDATE vouchers SET frozen=0 WHERE id=? AND NOT EXISTS(SELECT 1 FROM operations o WHERE o.voucher_id=vouchers.id AND ((o.state='confirmed' AND o.proof_ok=0) OR (o.state='conflict' AND o.kind<>'issue')))", voucherId);
+  }
+  /** Confirmed operations whose block proof no longer holds. Their vouchers are frozen. */
+  unproven(): Operation[] { return this.#all<Operation>("SELECT * FROM operations WHERE state='confirmed' AND proof_ok=0 ORDER BY rowid"); }
+  /** A reorganized transaction is usually mined again in another block. Its new proof replaces the failed one. */
+  async renewProof(id: string, proof: InclusionProof | undefined, headers: HeaderSource, minConfirmations: number): Promise<Operation> {
+    const op = this.operation(id);
+    if (op?.state !== 'confirmed' || op.proof_ok === 1) return reject('nothing to renew');
+    const seen = await verifyInclusion({ network: this.network, rawTx: Uint8Array.from(op.candidate!), proof, headers, minConfirmations });
+    return this.#tx(() => {
+      if (this.#run('UPDATE operations SET evidence=?, proof_ok=1 WHERE id=? AND proof_ok=0 AND evidence=?', canonical({ ...seen, index: proof!.index, nodes: proof!.nodes }), id, op.evidence!) === 1) {
+        this.#thaw(op.voucher_id);
+        this.#log(id, 'proof-renewed');
+      }
+      return this.operation(id)!;
+    });
   }
 }
