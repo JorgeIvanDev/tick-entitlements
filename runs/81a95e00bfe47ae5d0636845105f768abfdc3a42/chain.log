@@ -1,0 +1,188 @@
+
+> tick-entitlements@0.3.0 test:chain
+> node --no-warnings --test --test-timeout=300000 test/chain/*.test.mjs
+
+TAP version 13
+# Subtest: demo passes every step when the network reports SEEN_MULTIPLE_NODES
+ok 1 - demo passes every step when the network reports SEEN_MULTIPLE_NODES
+  ---
+  duration_ms: 374.916848
+  type: 'test'
+  ...
+# Subtest: demo passes every step when the network reports SEEN_ON_NETWORK
+ok 2 - demo passes every step when the network reports SEEN_ON_NETWORK
+  ---
+  duration_ms: 352.412814
+  type: 'test'
+  ...
+# Subtest: demo: queued is not accepted, so a transaction nobody accepts fails its step
+ok 3 - demo: queued is not accepted, so a transaction nobody accepts fails its step
+  ---
+  duration_ms: 206.797367
+  type: 'test'
+  ...
+# Subtest: demo: an attack passes only when it is refused, not when it is merely undecided
+ok 4 - demo: an attack passes only when it is refused, not when it is merely undecided
+  ---
+  duration_ms: 780.072354
+  type: 'test'
+  ...
+# Subtest: demo: an overloaded broadcaster gets the same bytes again
+ok 5 - demo: an overloaded broadcaster gets the same bytes again
+  ---
+  duration_ms: 21.913556
+  type: 'test'
+  ...
+# Subtest: SDK-built issue, transfer and redeem pass through the durable ledger
+ok 6 - SDK-built issue, transfer and redeem pass through the durable ledger
+  ---
+  duration_ms: 137.819107
+  type: 'test'
+  ...
+# Subtest: SDK-built theft attempt is refused before it is saved
+ok 7 - SDK-built theft attempt is refused before it is saved
+  ---
+  duration_ms: 61.1728
+  type: 'test'
+  ...
+# Subtest: testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+ok 8 - testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+  ---
+  duration_ms: 49.55638
+  type: 'test'
+  ...
+# Subtest: testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+ok 9 - testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+  ---
+  duration_ms: 58.116789
+  type: 'test'
+  ...
+# Subtest: testnet connector: a mined release is found even while the explorer still lists the stuck original
+ok 10 - testnet connector: a mined release is found even while the explorer still lists the stuck original
+  ---
+  duration_ms: 60.875145
+  type: 'test'
+  ...
+# Subtest: testnet connector: a lost first broadcast is sent again whether the explorer knows the parent (404) or not (400); an outage is still an error
+ok 11 - testnet connector: a lost first broadcast is sent again whether the explorer knows the parent (404) or not (400); an outage is still an error
+  ---
+  duration_ms: 62.421463
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+ok 12 - full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+  ---
+  duration_ms: 397.313522
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks, although blocks are replaced on the way, as happened on testnet
+ok 13 - full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks, although blocks are replaced on the way, as happened on testnet
+  ---
+  duration_ms: 267.025981
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner reports a funding timeout as a failure
+ok 14 - full ledger lifecycle runner reports a funding timeout as a failure
+  ---
+  duration_ms: 40.692163
+  type: 'test'
+  ...
+# Subtest: polite fetch: retries reads after 429, 5xx and network errors, spaces requests, never repeats a POST
+ok 15 - polite fetch: retries reads after 429, 5xx and network errors, spaces requests, never repeats a POST
+  ---
+  duration_ms: 108.055037
+  type: 'test'
+  ...
+# Subtest: the SDK accepts the voucher the shop issues and the redemption both phones sign
+ok 16 - the SDK accepts the voucher the shop issues and the redemption both phones sign
+  ---
+  duration_ms: 102.751741
+  type: 'test'
+  ...
+# Subtest: a voucher issued and passed on by the SDK builders is honoured by the shop phone
+ok 17 - a voucher issued and passed on by the SDK builders is honoured by the shop phone
+  ---
+  duration_ms: 53.421348
+  type: 'test'
+  ...
+# Subtest: CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+ok 18 - CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+  ---
+  duration_ms: 278.946582
+  type: 'test'
+  ...
+# Subtest: TestnetKey: core address/WIF encoding matches the SDK
+ok 19 - TestnetKey: core address/WIF encoding matches the SDK
+  ---
+  duration_ms: 11.939928
+  type: 'test'
+  ...
+# Subtest: voucher lock is decodable by the official PushDrop template
+ok 20 - voucher lock is decodable by the official PushDrop template
+  ---
+  duration_ms: 10.16901
+  type: 'test'
+  ...
+# Subtest: core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+ok 21 - core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+  ---
+  duration_ms: 22.330729
+  type: 'test'
+  ...
+# Subtest: SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+ok 22 - SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+  ---
+  duration_ms: 68.810718
+  type: 'test'
+  ...
+# Subtest: SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+ok 23 - SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+  ---
+  duration_ms: 143.558502
+  type: 'test'
+  ...
+# Subtest: toLockingScript preserves bytes exactly
+ok 24 - toLockingScript preserves bytes exactly
+  ---
+  duration_ms: 0.930287
+  type: 'test'
+  ...
+# Subtest: direct mode only ever requests allowlisted testnet URLs
+ok 25 - direct mode only ever requests allowlisted testnet URLs
+  ---
+  duration_ms: 22.242625
+  type: 'test'
+  ...
+# Subtest: no coins and "cannot say" are different answers
+ok 26 - no coins and "cannot say" are different answers
+  ---
+  duration_ms: 6.742855
+  type: 'test'
+  ...
+# Subtest: mainnet addresses are refused before any request is made
+ok 27 - mainnet addresses are refused before any request is made
+  ---
+  duration_ms: 0.19855
+  type: 'test'
+  ...
+# Subtest: explorer responses are re-hashed: a transaction with the wrong txid is refused
+ok 28 - explorer responses are re-hashed: a transaction with the wrong txid is refused
+  ---
+  duration_ms: 1.853875
+  type: 'test'
+  ...
+# Subtest: relay mode routes through the same-origin relay and interprets broadcaster statuses
+ok 29 - relay mode routes through the same-origin relay and interprets broadcaster statuses
+  ---
+  duration_ms: 0.716319
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1993.827444
