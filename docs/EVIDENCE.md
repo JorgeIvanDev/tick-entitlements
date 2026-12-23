@@ -2,7 +2,32 @@
 
 Only things that were actually executed are recorded here. Anything not yet run is listed under **Pending**, together with what blocks it. No blockchain result is claimed without a txid that resolves on test.whatsonchain.com.
 
-## Live on BSV testnet (23 Dec 2026)
+## Second live run: stuck transactions and a real reorganization (23 Dec 2026)
+
+[Run 51405081629](https://github.com/JorgeIvanDev/tick-entitlements/actions/runs/51405081629), commit `3dbff11`. **42 of 43 steps passed.** All 11 attacks and repeats were refused. The step that failed was the last re-check of the block proofs, explained below.
+
+| Step | Transaction | Block |
+|---|---|---|
+| Funding split | [`d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30`](https://test.whatsonchain.com/tx/d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30) | 1776492 |
+| Issue to Alice | [`bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552`](https://test.whatsonchain.com/tx/bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552) | 1776494, replaced once |
+| Release of a second voucher that was stuck | [`7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0`](https://test.whatsonchain.com/tx/7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0) | 1776494, replaced once |
+| Second voucher issued again | [`772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32`](https://test.whatsonchain.com/tx/772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32) | 1776495 |
+| Release of Alice's transfer that was stuck | [`4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef`](https://test.whatsonchain.com/tx/4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef) | 1776495 |
+| Transfer to Bob | [`05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce`](https://test.whatsonchain.com/tx/05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce) | 1776496 |
+| Redeem at the merchant | [`5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f`](https://test.whatsonchain.com/tx/5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f) | 1776497 |
+
+Refused by the live network:
+- the two transactions made to get stuck, because they paid no fee: `54f27cc1d834882d95e2de27bce6d3b823d5cacf833933adad79181f56315caf` (issue) and `e446940153a77c8f709c8630112f763bc7016d5571550d27b2e378bf9d350fad` (transfer);
+- a theft signed with the wrong key: `dddd4a77f0c516b9608530e1eb6b7beafa57e3e480fdf1251f9956765cb62c4d`.
+
+**The failed step.** After the run had verified the issue and the first release in block 1776494, testnet replaced that block: `000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1` gave way to `000000005d776c317cba3da99b82c6e633830e1e0c23f7bcd1cf87d8f140b697`. Both transactions are in the new block. The ledger noticed and reported two proofs as invalid, as it should, but the script ended there instead of letting the ledger renew them. It now does. `test/chain/ledger-sdk.test.mjs` replays the run with blocks replaced on the way.
+
+- The run's own record, unchanged: [`evidence/ledger-testnet-run-51405081629.json`](evidence/ledger-testnet-run-51405081629.json).
+- `npm run verify:evidence` rechecks both recorded runs from the public chain: transaction ids from raw bytes, every input's authorization with two independent verifiers, block proofs, and that the blocks form one chain. [Run 51434954744](https://github.com/JorgeIvanDev/tick-entitlements/actions/runs/51434954744) (23 Dec 2026): every recorded transaction verified, with 4 to 9 confirmations for the second run.
+
+**What this does not show.** The same limits as the first run below: test payments, all keys on one runner, one confirmation per step. The renewal of proofs has been tested on the simulated chain and with a planted wrong block, not yet inside a live run.
+
+## First live run (23 Dec 2026)
 
 [Run 51257391800](https://github.com/JorgeIvanDev/tick-entitlements/actions/runs/51257391800), commit `c94e77d`. One voucher went through the signed HTTP API and the durable ledger. All 23 steps passed: 15 that had to succeed and 8 attacks or repeats that had to be refused.
 
@@ -18,7 +43,7 @@ Refused by the live network: a theft signed with the wrong key, `506d5e99aca753f
 - The run's own record: [`evidence/ledger-testnet-run-51257391800.json`](evidence/ledger-testnet-run-51257391800.json).
 - Raw transactions, block headers and merkle proofs, collected separately afterwards: [`evidence/live-lifecycle-2026-12-23.json`](evidence/live-lifecycle-2026-12-23.json). `test/ledger/live-lifecycle.test.mjs` re-verifies them on every CI run, without network access.
 
-**What this does not show.** The $25.00 is a test value; the payment was a signed test event and no money moved. All five roles were keys on one runner, not separate people. Each step waited for one confirmation. The ledger was closed and reopened during the run, but not killed; forced kills are tested only on the simulated chain. It is one run.
+**What this does not show.** The $25.00 is a test value; the payment was a signed test event and no money moved. All five roles were keys on one runner, not separate people. Each step waited for one confirmation. The ledger was closed and reopened during the run, but not killed; forced kills are tested only on the simulated chain.
 
 ## Commits
 

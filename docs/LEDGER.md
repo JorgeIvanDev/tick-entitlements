@@ -2,7 +2,7 @@
 
 `src/ledger/` stores TICK1 vouchers durably and drives their transactions safely. It joins the two earlier branches: TICK1 (`claude/tick1-v0.2`) and the durable store (`thermopylae/durable-ledger`).
 
-**It has run on live BSV testnet once.** On 2026-12-23 one test voucher was issued, transferred and redeemed through this ledger, in blocks 1776442 to 1776444. Transactions and limits: [EVIDENCE.md](EVIDENCE.md). Everything else here is tested against `sim/`, a simulated chain.
+**It has run on live BSV testnet twice**, on 2026-12-23. The first run issued, transferred and redeemed one test voucher. The second also got two stuck transactions out of the way, and met a real block replacement. Transactions, one failed step and limits: [EVIDENCE.md](EVIDENCE.md). Everything else here is tested against `sim/`, a simulated chain.
 
 ## Flow
 1. **Pay.** The payment provider's signed event records a payment.
@@ -10,7 +10,7 @@
 3. **Sign.** The owner or merchant builds and signs the TICK1 transaction. **The server holds no private keys.**
 4. **Submit.** The server checks every input signature, the fee, the TICK1 effect, and that every ordinary coin being spent is already in a block. Then it saves the exact bytes.
 5. **Settle.** A worker records intent, broadcasts those bytes, and settles only on a verified proof.
-6. **Watch.** `runWorker` does step 5 continuously and re-checks recent blocks on a timer. If a block is reorganized away, its voucher is frozen until the same transaction is proven in a new block. If nodes have dropped the transaction, the worker sends the same bytes again.
+6. **Watch.** `runWorker` does step 5 continuously and re-checks recent blocks on a timer. If a block is reorganized away, its voucher is frozen until the same transaction is proven in a new block. If nodes have dropped the transaction, the worker sends the same bytes again. It asks for the very transaction that settled the operation, so another one spending the same coins is never taken for it.
 7. **Release, if it gets stuck.** See below.
 
 States: `reserved -> prepared -> unknown -> confirmed | conflict`, or `reserved -> cancelled` for a transfer or redemption.
@@ -54,7 +54,7 @@ A transfer or redemption also needs a fee input separate from the voucher. Other
 - `src/cli/ledger-replay.ts` (also in `probe`) replays the recorded testnet voucher through a fresh ledger driven by `runWorker`, against live blocks. It then plants a wrong block in its throwaway database and requires the worker to notice and recover.
 
 ## Known weaknesses
-1. **One live run is not much evidence.** It used one voucher, one machine holding every key, and one confirmation per step. To repeat it: Actions > "Testnet lifecycle (manual)" > `ledger`. See [TESTNET-RUNBOOK.md](TESTNET-RUNBOOK.md).
+1. **Two live runs are not much evidence.** Each used one machine holding every key, and one confirmation per step. To repeat them: Actions > "Testnet lifecycle (manual)" > `ledger`. See [TESTNET-RUNBOOK.md](TESTNET-RUNBOOK.md).
 2. **A release needs the fee payer.** If a transaction gets stuck for a reason not listed above and they refuse, or have lost their key, the voucher stays locked for as long as the transaction is not mined. Let the merchant or a trusted sponsor pay the fee. The holder cannot yet replace a stuck transfer alone.
 3. **Conflict detection trusts the explorer to answer.** The connector asks WhatsOnChain who spent each input and the ledger verifies the reply's block proof. An explorer that withholds the answer leaves the operation `unknown`.
 4. **The header source is trusted.** Work is checked per header, but not chain linkage or most cumulative work. Testnet allows minimum-difficulty blocks, so one header is weak evidence.

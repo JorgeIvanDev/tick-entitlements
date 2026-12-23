@@ -137,6 +137,14 @@ for (const order of ['the release', 'whatever spent the voucher']) test(`after a
   const first = await auditOnce({ store: w.store, chain }); assert.deepEqual(first.unproven, [op.id]); assert.equal(sent(), before + 1); assert.equal(w.store.voucher(v.id).frozen, 0);
   w.chain.mine(); assert.deepEqual(await auditOnce({ store: w.store, chain }), { renewed: [op.id], unproven: [] }); assert.equal(w.store.settledBy(w.store.operation(op.id)), rel.tx.txid);
 });
+test('an issue ruled out by a transaction the ledger does not know is never sent again, and only that transaction renews the proof', async (t) => {
+  const w = world(t, FREE, MIN), { op, funding } = await stuckIssue(w); assert.equal((await w.work({ retryMs: 0 })).state, 'unknown');
+  const [one, other] = [9000n, 8000n].map((change) => sign.release({ owner: w.k.cafe, funding, change }).tx), send = (tx) => w.chain.broadcast(tx.raw, [funding.raw]), tried = [], chain = { headers: w.chain.headers, evidence: (raw, rivals) => w.chain.evidence(raw, rivals), broadcast: (raw, sources) => { tried.push(P.txidOf(raw, C.sha256)); return w.chain.broadcast(raw, sources); } }, audit = () => auditOnce({ store: w.store, chain }), waiting = { renewed: [], unproven: [op.id] };
+  assert.notEqual(one.txid, other.txid); send(one); assert.equal((await w.work()).state, 'conflict'); assert.equal(w.store.settledBy(w.store.operation(op.id)), one.txid); const second = w.store.reserveIssue('cafe', 'second', w.req(1)).operation; await mint(w, second); assert.equal((await w.work()).state, 'confirmed');
+  w.undo(op.id); w.chain.forget(one.txid); w.chain.mine(); w.chain.mine(); assert.deepEqual(await audit(), { renewed: [second.id], unproven: [op.id] }); assert.deepEqual(tried, [], 'the ruled out issue was sent again next to its replacement');
+  send(other); assert.deepEqual(await audit(), waiting); assert.deepEqual(tried, []);
+  w.chain.reorgTip(); w.chain.forget(other.txid); send(one); w.chain.mine(); assert.deepEqual(await audit(), { renewed: [op.id], unproven: [] }); assert.equal(w.store.outstanding('cafe'), 5000n);
+});
 test('retries slow down with age: a twentieth of it in whole seconds, at most 5 minutes, never less than asked', async (t) => {
   let now = 1e12; const w = world(t, { clock: () => now }), o = await w.prepare(1), start = now, delay = (age, asked = 0) => { now = start + age; const op = w.store.claim('w', 1000); w.store.retryLater(op, asked); const due = w.store.operation(o.id).not_before - now; w.store.db.prepare('UPDATE operations SET not_before=0 WHERE id=?').run(o.id); return due; };
   for (const [age, asked, due] of [[0, 0, 0], [19_999, 0, 0], [20_000, 0, 1000], [20_000, 7000, 7000], [3_600_000, 7000, 180_000], [36_000_000, 0, 300_000]]) assert.equal(delay(age, asked), due, `age ${age}, asked ${asked}`);
