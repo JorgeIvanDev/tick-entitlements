@@ -1,0 +1,17 @@
+2026-12-23T14:32:19.795Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T14:32:23.808Z worker settle: {"id":"94dc52d62fae4fcd9c7e26fb48b3a86c","state":"confirmed"}
+2026-12-23T14:32:23.809Z PASS issue $25.00 voucher to alice: settled in the recorded block
+2026-12-23T14:32:27.414Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T14:32:30.463Z worker settle: {"id":"c8bbe10bfb55e11b5d4a49ba1b9a436e","state":"confirmed"}
+2026-12-23T14:32:30.635Z PASS transfer alice -> bob: settled in the recorded block
+2026-12-23T14:32:34.669Z worker settle: {"id":"82a8651e2b87a7747ff16e1f1c3967ea","state":"confirmed"}
+2026-12-23T14:32:34.856Z PASS redeem at the merchant: settled in the recorded block
+2026-12-23T14:32:46.499Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T14:33:05.547Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T14:33:05.726Z PASS an audit finds every block proof valid
+2026-12-23T14:33:17.548Z worker audit: {"renewed":["c8bbe10bfb55e11b5d4a49ba1b9a436e"],"unproven":[]}
+2026-12-23T14:33:17.554Z PASS a wrong block is noticed and the real one is found again
+2026-12-23T14:33:29.559Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T14:33:47.678Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T14:33:47.830Z PASS the next audit is clean
+2026-12-23T14:33:47.832Z replay passed

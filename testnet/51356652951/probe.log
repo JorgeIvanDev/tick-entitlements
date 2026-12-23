@@ -1,0 +1,9 @@
+testnet tip 1776473
+PASS connector evidence for a real mined transaction verifies: 36ccd4e9036274bfd3196dde5b98cb667fd2f0f2f8676f3366e5da3f7d566bc9 in block 1776467 0000000028308a1a434e2c242d3b74f52934a6740886050b30b4dea10f69e3cc, 7 confirmations
+spent endpoint: {"status":200,"body":{"txid":"36ccd4e9036274bfd3196dde5b98cb667fd2f0f2f8676f3366e5da3f7d566bc9","vin":0,"status":"confirmed"}}
+PASS a transaction whose input was spent by another is reported as a conflict that verifies: 18d3060f77e3f4318a7f654a45e508cda85787f9e643419168106c9676001b7f:1 was spent by 36ccd4e9036274bfd3196dde5b98cb667fd2f0f2f8676f3366e5da3f7d566bc9
+PASS an unspent coin is listed at its address: 36ccd4e9036274bfd3196dde5b98cb667fd2f0f2f8676f3366e5da3f7d566bc9:1 at mk8TaMxiCzEjALBpRE73jpzPpFg8KYZjpp, one of 1002
+unknown tx: {"status":404,"body":""} | broadcaster status: {"error":"transaction not found"}
+PASS an output the explorer has never seen is neither a conflict nor an outage: HTTP 400; the ledger would send its transaction again
+INFO broadcaster reply to an unfundable transaction: {"ok":true,"txid":"5c2c1ddd50ddc8011cfef151b59077d3bca5eedde2be4e57a3310517d4608c02","status":"ACCEPTED","detail":"broadcast successful"}
+INFO its status 15 seconds later: {"txid":"5c2c1ddd50ddc8011cfef151b59077d3bca5eedde2be4e57a3310517d4608c02","txStatus":"PENDING_RETRY","timestamp":"2026-12-23T14:32:10.324045Z","extraInfo":"parent not yet accepted by the network after 5 propagation attempts: retryable — parked for durable rebroadcast by the propagation reaper; last error: TX_MISSING_PARENT (34): [Validate][5c2c1ddd50ddc8011cfef151b59077d3bca5eedde2be4e57a3310517d4608c02] error getting parent transaction 05bba69d193d2666bc85080f9e8712e6f6ac06e68e3f82af4a39fad09b
