@@ -39,7 +39,7 @@ web/, api/      mobile demo, shop page, wallet page (in-browser keys, offline se
 test/core/      48 tests with real signed transactions (run anywhere)
 test/ledger/    111 ledger tests, including separate-process, SIGKILL, reorganization and stuck-transaction tests
 test/phones/    18 tests of the two phones, including attacks, on a stand-in network that checks scripts
-test/chain/     SDK interop + client tests (need the real SDK; run in CI)
+test/chain/     SDK interop + client tests, including what the phones build (need the real SDK; run in CI)
 legacy/v0.1/    original model, its 19 tests, and the 11 audit probes
 ```
 
