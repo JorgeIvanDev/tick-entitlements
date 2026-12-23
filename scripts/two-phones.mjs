@@ -1,10 +1,11 @@
 // Plays the shop and the customer in Chrome as two phones that share nothing (separate storage), against
 // a stand-in network. Each code is read from the page and its link opened on the other phone, as a camera
-// would do. SDK_FILE: serve this file instead of the CDN copy of @bsv/sdk, for machines without the CDN.
+// would do. Nothing may be loaded from another server. SDK_FILE: a stand-in for @bsv/sdk, for machines
+// where the package is not installed.
 import { spawn } from 'node:child_process'; import { createServer } from 'node:http'; import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { extname, join, normalize } from 'node:path';
 import { FakeNet, P, C } from '../test/phones/net.mjs'; import { isAllowedWocPath, isTxHex, isTxid } from '../api/_guard.js'; import { decodeCode } from '../dist/phones/links.js';
 const web = new URL('../web/', import.meta.url).pathname, types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), out = process.env.OUT ?? 'ci-out';
-const net = new FakeNet(), requests = [];
+const net = new FakeNet(), requests = []; let noSdk = false;
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), parts = []; for await (const c of req) parts.push(c); const body = Buffer.concat(parts).toString(); requests.push(`${req.url} ${decodeURIComponent(u.search)} ${body}`);
   const send = (status, b) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(typeof b === 'string' ? b : JSON.stringify(b)); };
@@ -16,8 +17,8 @@ const server = createServer(async (req, res) => {
     }
     if (u.pathname === '/api/broadcast') { const { rawTx } = JSON.parse(body); if (!isTxHex(rawTx)) return send(400, { error: 'bad' }); const r = await net.broadcastEf(rawTx); return send(r.ok ? 202 : 400, r.ok ? { txStatus: r.status } : { status: 465, detail: r.detail, txStatus: 'REJECTED' }); }
     if (u.pathname === '/api/tx-status') { const id = u.searchParams.get('txid'); return isTxid(id) ? send(200, await net.broadcastStatus(id)) : send(400, {}); }
-    if (process.env.SDK_FILE && u.pathname === '/sdk.js') { res.writeHead(200, { 'content-type': types['.js'] }); return res.end(readFileSync(process.env.SDK_FILE)); }
-    let b = readFileSync(join(web, normalize(u.pathname === '/' ? '/index.html' : u.pathname))); if (process.env.SDK_FILE && u.pathname.endsWith('.html')) b = b.toString().replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '').replace(/<script type="importmap">.*?<\/script>/, '<script type="importmap">{"imports":{"@bsv/sdk":"/sdk.js"}}</script>');
+    const sdk = /^\/lib\/sdk-[^/]+\/(\w+)\.js$/.exec(u.pathname)?.[1]; if (sdk && noSdk) { res.writeHead(503); return res.end(); }
+    const b = sdk && process.env.SDK_FILE ? (sdk === 'index' ? readFileSync(process.env.SDK_FILE) : '') : readFileSync(join(web, normalize(u.pathname === '/' ? '/index.html' : u.pathname)));
     res.writeHead(200, { 'content-type': types[extname(u.pathname)] ?? 'application/octet-stream' }); res.end(b);
   } catch (e) { send(e.code === 'ENOENT' ? 404 : 502, { error: e.message }); }
 });
@@ -26,13 +27,13 @@ const chrome = spawn(process.env.CHROME ?? 'google-chrome', ['--headless=new', '
 let code = 1; const done = [];
 try {
   const wsUrl = await new Promise((ok, no) => { let s = ''; chrome.stderr.on('data', (d) => { s += d; const m = /ws:\/\/127\.0\.0\.1:\d+\/\S+/.exec(s); if (m) ok(m[0]); }); setTimeout(() => no(Error('Chrome did not start: ' + s)), 30000); });
-  const ws = new WebSocket(wsUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const waiting = new Map(), errors = [];
-  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id); } else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/status of (404|400)/.test(d.params.entry.text)) errors.push(`${d.params.entry.text} ${d.params.entry.url ?? ''}`); };
+  const ws = new WebSocket(wsUrl); await new Promise((r) => { ws.onopen = r; }); let id = 0; const waiting = new Map(), errors = [], elsewhere = new Set();
+  ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id); } else if (d.method === 'Network.requestWillBeSent') { if (!d.params.request.url.startsWith(base) && !/^(data|about|blob):/.test(d.params.request.url)) elsewhere.add(d.params.request.url); } else if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text); else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/status of (404|400)/.test(d.params.entry.text)) errors.push(`${d.params.entry.text} ${d.params.entry.url ?? ''}`); };
   const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const n = ++id; waiting.set(n, (d) => (d.error ? no(Error(`${method}: ${d.error.message}`)) : ok(d.result))); ws.send(JSON.stringify({ id: n, method, params, ...(sessionId ? { sessionId } : {}) })); });
   /** A phone, or with `context` another tab on the same phone. */
   const phone = async (name, context) => {
     const browserContextId = context ?? (await send('Target.createBrowserContext')).browserContextId, { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), on = (m, p) => send(m, p, sessionId);
-    for (const d of ['Runtime', 'Log', 'Page']) await on(`${d}.enable`); await on('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    for (const d of ['Runtime', 'Log', 'Page', 'Network']) await on(`${d}.enable`); await on('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     const js = async (e) => { const r = await on('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw Error(`${name}: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`); return r.result.value; };
     const until = async (what, e, ms = 30000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) { const v = await js(e).catch(() => null); if (v) return v; } throw Error(`${name}: timed out waiting for ${what}. The page says: ${await js('document.querySelector("main").innerText')}`); };
     let shot = 0;
@@ -62,5 +63,7 @@ try {
   const stranger = await phone('stranger'); await stranger.open(request); await stranger.until('the refusal', '!!document.querySelector("[data-result=problem]")'); ok('a stranger who scans the request cannot approve it', /does not hold that voucher/.test(await stranger.text()));
   await shop.open('/shop.html#c=AAAA'); ok('a damaged code is refused', /Not a Tick code/.test(await shop.text()));
   const wifs = [await shop.js('JSON.parse(localStorage.getItem("tick-shop-v1")).key'), await customer.js('JSON.parse(localStorage.getItem("tick-wallet-v1")).key')], secrets = wifs.flatMap((w) => [w, P.bytesToHex(P.decodeTestnetWif(w, C.sha256))]), all = requests.join('\n'); ok(`no private key in any of ${requests.length} requests`, secrets.every((s) => s.length > 40 && !all.includes(s)));
-  if (errors.length) throw Error(`page errors:\n${errors.join('\n')}`); console.log(`two phones in Chrome: ${done.length} checks passed, page errors: 0`); code = 0;
+  ok('the pages load nothing from any other server', elsewhere.size === 0);
+  if (errors.length) throw Error(`page errors:\n${errors.join('\n')}`);
+  noSdk = true; await stranger.show(); await stranger.js(`location.href = ${JSON.stringify(`${base}/wallet.html`)}`); await stranger.until('the message', '!!document.getElementById("not-started")', 8000); await stranger.picture('could-not-start'); ok('a page that cannot load everything says so', /could not start/.test(await stranger.text())); noSdk = false; await stranger.press('#not-started button'); await stranger.link('My code'); ok('and "Try again" works once the connection is back'); console.log(`two phones in Chrome: ${done.length} checks passed, page errors: 0`); code = 0;
 } catch (e) { console.error(`FAIL after "${done.at(-1) ?? 'start'}": ${e.message}`); } finally { chrome.kill(); server.close(); process.exit(code); }

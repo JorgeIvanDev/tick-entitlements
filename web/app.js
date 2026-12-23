@@ -10,6 +10,8 @@ import { bytesToHex } from './lib/protocol/bytes.js';
 import { explorerTxUrl } from './lib/protocol/network.js';
 import { runSelfTest } from './selftest.js';
 
+document.documentElement.dataset.started = '1'; // boot.js stops watching
+document.getElementById('not-started')?.remove();
 const STORE = 'tick-demo-keys-v1';
 const $ = (id) => document.getElementById(id);
 

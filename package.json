@@ -22,7 +22,8 @@
     "testnet:lifecycle": "node dist/cli/lifecycle.js",
     "test:ledger": "node --no-warnings --test test/ledger/*.test.mjs",
     "test:processes": "node --no-warnings --test test/ledger/processes.test.mjs test/ledger/crash.test.mjs",
-    "test:phones": "node --no-warnings --test test/phones/*.test.mjs"
+    "test:phones": "node --no-warnings --test test/phones/*.test.mjs",
+    "verify:evidence": "TICK_NETWORK=test node --no-warnings dist/cli/verify-evidence.js docs/evidence/ledger-testnet-run-*.json"
   },
   "dependencies": {
     "@bsv/sdk": "4.0.1"

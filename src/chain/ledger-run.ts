@@ -16,7 +16,7 @@ import type { LedgerNetwork } from '../ledger/proof.js';
 import { createService } from '../ledger/service.js';
 import { Store } from '../ledger/store.js';
 import type { VoucherRow } from '../ledger/store.js';
-import { workOnce } from '../ledger/worker.js';
+import { auditOnce, workOnce } from '../ledger/worker.js';
 import type { ChainPort } from '../ledger/worker.js';
 import { DEMO_TERMS } from './demo-flow.js';
 import type { DemoKeys, Role } from './demo-flow.js';
@@ -32,7 +32,7 @@ const AUDIENCE = 'tick-ledger-run';
 const LEASE_MS = 15 * 60_000;
 
 export interface LedgerStep { readonly step: string; readonly expected: 'accept' | 'refuse'; readonly passed: boolean; readonly note: string; readonly txid?: string }
-export interface LedgerTx { readonly what: string; readonly txid: string; readonly blockHash?: string; readonly height?: number }
+export interface LedgerTx { readonly what: string; readonly txid: string; readonly blockHash?: string; readonly height?: number; /** Set when a reorganization replaced the block: where the ledger found the transaction again. */ readonly movedTo?: { readonly blockHash: string; readonly height: number } }
 export interface LedgerEvidence {
   readonly kind: string; readonly network: LedgerNetwork; readonly startedAt: string; readonly finishedAt: string; readonly allPassed: boolean;
   readonly steps: readonly LedgerStep[]; readonly transactions: readonly LedgerTx[]; readonly voucher: VoucherRow | null; readonly roles: Record<string, { address: string; publicKey: string }>;
@@ -269,8 +269,22 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     record('second redemption', 'refuse', twice.status === 409, `HTTP ${twice.status} ${twice.body.error ?? ''}`.trim());
 
     // Independent check: fetch everything back and replay it with the SDK's script interpreter.
-    const invalid = await patient(() => store.auditProofs(chain.headers, minConfirmations));
-    record('all block proofs re-verified', 'accept', invalid.length === 0, `${invalid.length} invalid`);
+    // A block may have been replaced since its transactions settled. The ledger has to notice that, and find them again by itself.
+    const renewed = new Set<string>();
+    let audit = await auditOnce({ store, chain, minConfirmations });
+    for (;;) {
+      for (const op of audit.renewed) renewed.add(op);
+      if ((!audit.error && audit.unproven.length === 0) || Date.now() > deadline) break;
+      log(`audit: ${audit.unproven.length} without a valid block proof${audit.error ? `; ${audit.error}` : ''}; looking again`);
+      await sleep();
+      audit = await auditOnce({ store, chain, minConfirmations });
+    }
+    for (const op of renewed) {
+      const now = JSON.parse(store.operation(op)!.evidence!) as { txid: string; blockHash: string; height: number }, i = transactions.findIndex((t) => t.txid === now.txid);
+      if (i >= 0) transactions[i] = { ...transactions[i]!, movedTo: { blockHash: now.blockHash, height: now.height } };
+      log(`reorganization: ${now.txid} is now proven in block ${now.height} (${now.blockHash})`);
+    }
+    record('all block proofs re-verified', 'accept', !audit.error && audit.unproven.length === 0, audit.error ?? (audit.unproven.length ? `${audit.unproven.length} without a valid proof` : renewed.size ? `all valid; ${renewed.size} renewed after a reorganization` : 'all valid'));
     const fresh = new VoucherIndex({ crypto: nodeCrypto, registry: store.registry(), verifyScript: sdkScriptVerifier() });
     for (const t of [genesis, again2.tx, moved, used]) fresh.admit(txView(await patient(() => client.transaction(t.id('hex')))), { sources: [txView(split)] });
     const status = fresh.lookup(id)?.status, second = fresh.lookup(again2.voucherId)?.status, owed = store.outstanding(MERCHANT);

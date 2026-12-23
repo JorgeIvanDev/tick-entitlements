@@ -8,6 +8,7 @@ import { Refused } from './lib/phones/till.js';
 import { explorerTxUrl } from './lib/protocol/network.js';
 import { encodeQr, qrPath } from './lib/qr/index.js';
 
+document.documentElement.dataset.started = '1'; // boot.js stops watching
 export const crypto = sdkCrypto;
 export const net = new TestnetClient({ relay: '/api', fetch: politeFetch({ gapMs: 350, attempts: 4 }) });
 
