@@ -58,6 +58,8 @@ export class SimChain {
   }
   /** Drop the tip block; its transactions return to the mempool. */
   reorgTip() { this.#tx(() => { const h = this.headers.tipHeight(); this.db.prepare('DELETE FROM blocks WHERE height=?').run(h); this.db.prepare('UPDATE txs SET height=NULL,idx=NULL,nodes=NULL WHERE height=?').run(h); }); }
+  /** Nodes drop a transaction that is not in a block, as they may after a reorganization. */
+  forget(txid) { this.#tx(() => { if (this.db.prepare('DELETE FROM txs WHERE txid=? AND height IS NULL').run(txid).changes) this.db.prepare('DELETE FROM spends WHERE txid=?').run(txid); }); }
   #proof(txid) { const r = this.db.prepare('SELECT * FROM txs WHERE txid=? AND height IS NOT NULL').get(txid); return r && { raw: Uint8Array.from(r.raw), proof: { height: r.height, index: r.idx, nodes: JSON.parse(r.nodes) } }; }
   evidence(raw) {
     const tx = parse(raw), own = this.#proof(tx.txid); if (own) return { proof: own.proof };

@@ -2,7 +2,7 @@
 // proof shows that the stuck transaction can never be mined. MIN makes the simulated chain refuse
 // transactions without a fee, and FREE makes the ledger let them through, which it does not do by default.
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { DatabaseSync } from 'node:sqlite'; import { join } from 'node:path';
-import { Store, createService } from '../../dist/ledger/index.js'; import { C, P, buildSigned, dirFor, fundingTx, hex, key, proc, pub, race, sign, world } from './fixture.mjs';
+import { Store, auditOnce, createService } from '../../dist/ledger/index.js'; import { C, P, buildSigned, dirFor, fundingTx, hex, key, proc, pub, race, sign, world } from './fixture.mjs';
 const FREE = { minFeePerKb: 0 }, MIN = { minFee: 1n }, n = (s, sql) => s.db.prepare(sql).get().n, range = (k) => [...Array(k).keys()], base = (w) => ({ dir: w.dir, path: w.path, chainPath: w.chainPath, minFee: 1, minFeePerKb: 0 });
 const releaseOp = async (w, op, s) => w.store.submitRelease(op.id, s.tx.raw, w.fund(s).sources, w.chain);
 /** Alice's transfer to Bob, paid for by Eve, with no fee: valid for the ledger, refused by the network. */
@@ -35,8 +35,8 @@ test('if the original is mined after all, it wins: the voucher moves and the rel
   const { operation: o2 } = w.store.reserveTransfer(b.owner, 'k2', { voucherId: b.id, outpoint: b.outpoint, newOwner: pub(w.k.alice) }); await w.submit(o2, w.mkTransfer(b, w.k.alice, { funding: extra })); await w.drain(); assert.equal(w.store.voucher(v.id).owner, pub(w.k.alice));
 });
 test('once released, the ledger sends the release and never the original again', async (t) => {
-  const w = world(t), sent = [], { funding, op } = await stuckIssue(w, 1, 9000n), dead = { broadcast: (raw) => { sent.push(P.txidOf(Uint8Array.from(raw), C.sha256)); return 'HTTP_503 busy'; }, evidence: () => null, headers: w.chain.headers };
-  await w.work({ chain: dead, retryMs: 0 }); const r = sign.release({ owner: w.k.cafe, funding }); await releaseOp(w, op, r); for (const _ of range(3)) await w.work({ chain: dead, retryMs: 0 }); assert.deepEqual(sent, [op.txid, r.tx.txid, r.tx.txid, r.tx.txid]);
+  let now = 1e12; const w = world(t, { clock: () => (now += 60_000) }), sent = [], { funding, op } = await stuckIssue(w, 1, 9000n), dead = { broadcast: (raw) => { sent.push(P.txidOf(Uint8Array.from(raw), C.sha256)); return 'HTTP_503 busy'; }, evidence: () => null, headers: w.chain.headers };
+  const again = () => w.work({ chain: dead, retryMs: 0, ttlMs: 3_600_000 }); await again(); const r = sign.release({ owner: w.k.cafe, funding }); await releaseOp(w, op, r); for (const _ of range(3)) { await again(); now += 300_000; } assert.deepEqual(sent, [op.txid, r.tx.txid, r.tx.txid, r.tx.txid]);
 });
 test('a release that gets stuck can be followed by another; both are kept', async (t) => {
   const w = world(t, FREE, MIN), { op, funding, v } = await stuckTransfer(w), first = sign.release({ owner: w.k.eve, funding, change: 10000n }), second = sign.release({ owner: w.k.eve, funding });
@@ -84,6 +84,49 @@ test('if the block that released an issue is undone, the reissued voucher freeze
 test('if the block that released a transfer is undone, the voucher freezes only while it has not moved on', async (t) => {
   const w = world(t, FREE, MIN), { v, op, funding } = await stuckTransfer(w); await releaseOp(w, op, sign.release({ owner: w.k.eve, funding })); await w.work(); const height = JSON.parse(w.store.operation(op.id).evidence).height, h = w.chain.headers, undone = { tipHeight: h.tipHeight, headerAt: (x) => (x === height ? null : h.headerAt(x)) }, frozen = () => w.store.voucher(v.id).frozen;
   await w.store.auditProofs(undone, 1); assert.equal(frozen(), 1); await w.store.auditProofs(h, 1); assert.equal(frozen(), 0); await w.move(v, w.k.bob, 'fresh'); await w.store.auditProofs(undone, 1); assert.equal(frozen(), 0);
+});
+/** An issue that got stuck and was released, with the block that released it undone and noticed. */
+async function undoneRelease(t) {
+  const w = world(t, FREE, MIN), { op, funding } = await stuckIssue(w), rel = sign.release({ owner: w.k.cafe, funding });
+  await releaseOp(w, op, rel); assert.equal((await w.work()).state, 'conflict');
+  const audit = () => auditOnce({ store: w.store, chain: w.chain });
+  return { w, op, rel, audit, undo: async () => { w.undo(op.id); assert.deepEqual(await w.store.auditProofs(w.chain.headers, 1), [op.id]); } };
+}
+const reissue = (w, idem) => w.store.reserveIssue('cafe', idem, w.req(1)).operation, mint = (w, o) => w.submit(o, sign.issue({ merchant: w.k.cafe, owner: w.k.alice, voucherId: o.voucher_id }));
+test('while the block that ruled out a voucher is undone, its payment cannot be reissued', async (t) => {
+  const { w, op, audit, undo } = await undoneRelease(t); await undo();
+  assert.throws(() => reissue(w, 'second'), /in doubt/); w.chain.mine(); assert.deepEqual(await audit(), { renewed: [op.id], unproven: [] });
+  await mint(w, reissue(w, 'second')); await w.drain(); assert.equal(w.store.outstanding('cafe'), 5000n);
+});
+test('a reissue reserved before the block was undone cannot be submitted until the release is proven again', async (t) => {
+  const { w, audit, undo } = await undoneRelease(t), r = reissue(w, 'second'); await undo();
+  await assert.rejects(mint(w, r), /in doubt/); assert.equal(w.store.operation(r.id).state, 'reserved');
+  w.chain.mine(); await audit(); assert.equal((await mint(w, r)).state, 'prepared');
+});
+test('a reissue already on its way when the block is undone arrives frozen, and thaws with the release', async (t) => {
+  const { w, op, audit, undo } = await undoneRelease(t), r = reissue(w, 'second'); await mint(w, r); await undo(); await w.drain();
+  const frozen = () => w.store.voucher(r.voucher_id).frozen; assert.equal(frozen(), 1); assert.deepEqual((await audit()).renewed, [op.id]); assert.equal(frozen(), 0);
+});
+test('if the stuck transaction is mined after all, nothing is reissued and a person is asked', async (t) => {
+  const { w, op, rel, audit, undo } = await undoneRelease(t); await undo(); w.chain.forget(rel.tx.txid); w.chain.fund(Uint8Array.from(w.store.operation(op.id).candidate));
+  const sends = () => n(w.chain, 'SELECT count(*) n FROM sends'), before = sends(); for (const _ of range(2)) assert.deepEqual(await audit(), { renewed: [], unproven: [op.id] });
+  assert.equal(sends(), before); assert.throws(() => reissue(w, 'second'), /in doubt/); assert.equal(w.store.outstanding('cafe'), 0n);
+});
+test('if a third transaction takes the place of the release, that is not an error but it settles nothing', async (t) => {
+  const { w, op, rel, audit, undo } = await undoneRelease(t); await undo(); w.chain.forget(rel.tx.txid);
+  const anchor = P.parseTx(rel.sources[0], C.sha256), third = sign.release({ owner: w.k.cafe, funding: anchor, change: 5000n }); w.chain.broadcast(third.tx.raw, third.sources);
+  for (const _ of range(2)) assert.deepEqual(await audit(), { renewed: [], unproven: [op.id] }); assert.throws(() => reissue(w, 'second'), /in doubt/);
+});
+test('a transfer that went through settles the doubt about an earlier released one', async (t) => {
+  const w = world(t, FREE, MIN), { v, op, funding } = await stuckTransfer(w); await releaseOp(w, op, sign.release({ owner: w.k.eve, funding })); await w.work();
+  const { operation: next } = w.store.reserveTransfer(v.owner, 'next', { voucherId: v.id, outpoint: v.outpoint, newOwner: pub(w.k.bob) }); await w.submit(next, w.mkTransfer(v, w.k.bob));
+  w.undo(op.id); await w.store.auditProofs(w.chain.headers, 1); assert.equal(w.store.voucher(v.id).frozen, 1); await w.drain(); assert.deepEqual([w.store.voucher(v.id).owner, w.store.voucher(v.id).frozen], [pub(w.k.bob), 0]);
+});
+test('if nodes drop a transaction whose block was undone, the audit sends the same bytes again', async (t) => {
+  const { w, op, rel, audit, undo } = await undoneRelease(t), v = await w.issued(2), issue = w.store.db.prepare('SELECT * FROM operations WHERE voucher_id=?').get(v.id), sent = (id) => w.chain.db.prepare('SELECT count(*) n FROM sends WHERE txid=?').get(id).n;
+  const before = [op.txid, rel.tx.txid, issue.txid].map(sent); w.undo(op.id); for (const id of [rel.tx.txid, issue.txid]) w.chain.forget(id);
+  assert.deepEqual((await audit()).renewed, []); assert.equal(w.store.voucher(v.id).frozen, 1); assert.deepEqual([op.txid, rel.tx.txid, issue.txid].map(sent), [before[0], before[1] + 1, before[2] + 1]);
+  assert.deepEqual((await audit()).renewed.sort(), [op.id, issue.id].sort()); assert.equal(w.store.voucher(v.id).frozen, 0);
 });
 test('a version 2 database is upgraded in place and keeps its contents', async (t) => {
   const w = world(t), v = await w.issued(1), path = join(dirFor(t), 'v2.db'); w.store.db.exec(`VACUUM INTO '${path}'`); const old = new DatabaseSync(path); old.exec('DROP TABLE releases; UPDATE meta SET schema_version=2'); old.close();

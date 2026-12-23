@@ -236,6 +236,8 @@ export class Store {
       return { operation: this.operation(id)!, created: true };
     });
   }
+  /** The block that ruled out this payment's earlier voucher is gone, so that voucher could still be mined. */
+  #inDoubt(payment: string | null): boolean { return this.#one("SELECT 1 FROM operations WHERE payment_identity=? AND state='conflict' AND proof_ok=0", payment) !== undefined; }
   /** After a PROVEN conflict the same payment may be reserved again, with a new idempotency key. */
   reserveIssue(merchant: string, idemKey: string, q: { owner: string; cents: number; termsHash: string; paymentIdentity: string }): Reservation {
     const owner = pubkey(q.owner);
@@ -246,6 +248,7 @@ export class Store {
       const p = this.#one<PaymentRow>('SELECT * FROM payments WHERE identity=?', q.paymentIdentity);
       if (!p || p.merchant !== merchant) return reject('payment not verified for this merchant');
       if (p.cents !== q.cents) reject('payment amount mismatch');
+      if (this.#inDoubt(q.paymentIdentity)) reject('an earlier voucher for this payment is in doubt');
     } });
   }
   #spendable(voucherId: string, outpoint: string): VoucherRow {
@@ -311,6 +314,7 @@ export class Store {
       const row = this.operation(id)!;
       if (row.state !== 'reserved') return same(row) ? row : reject('transaction already fixed');
       if (this.voucher(op.voucher_id)?.frozen) reject('voucher frozen');
+      if (this.#inDoubt(op.payment_identity)) reject('an earlier voucher for this payment is in doubt');
       try { for (const i of tx.inputs) this.#run('INSERT INTO spent_inputs VALUES(?,?)', outpointKey(i.prevout), id); } catch (e) { if (isUnique(e)) reject('an input is already used by another operation'); throw e; }
       this.#run("UPDATE operations SET candidate=?, sources=?, txid=?, vout=?, state='prepared' WHERE id=?", tx.raw, JSON.stringify(sources.map(bytesToHex)), tx.txid, vout, id);
       this.#hook('submit:in-tx');
@@ -424,7 +428,7 @@ export class Store {
       const spent = new Set(parseStrict(rawTx).inputs.map((i) => outpointKey(i.prevout)));
       for (const { outpoint } of this.#all<{ outpoint: string }>('SELECT outpoint FROM spent_inputs WHERE operation_id=?', op.id)) if (!spent.has(outpoint)) this.#run('DELETE FROM spent_inputs WHERE outpoint=?', outpoint);
       if (outcome === 'confirmed') this.#project(row);
-      else this.#refreeze(row);
+      this.#refreeze(row);
       this.#log(op.id, outcome, op.lease_owner);
       return this.operation(op.id)!;
     });
@@ -456,27 +460,54 @@ export class Store {
    * still be mined, so the voucher (or its reissue) must not be used until that is resolved.
    * An outage is not a reorg: an operation whose block cannot be fetched keeps its state. The others
    * are still checked, and then this rejects, so an incomplete audit never looks like a clean one.
+   * `depth` skips operations with more confirmations than that, unless their proof has already failed.
    */
-  async auditProofs(headers: HeaderSource, minConfirmations: number): Promise<string[]> {
+  async auditProofs(headers: HeaderSource, minConfirmations: number, depth = Infinity): Promise<string[]> {
     const bad: string[] = [];
+    const blocks = new Map<number, Promise<string | null>>(); // each block is fetched once
+    const blockAt = (h: number): Promise<string | null> => { const b = blocks.get(h) ?? (async () => headers.headerAt(h))(); blocks.set(h, b); return b; };
+    let due = 0;
     const ops = this.#all<Operation>("SELECT * FROM operations WHERE state IN ('confirmed','conflict')");
     const tip = ops.length ? await headers.tipHeight() : 0;
     const unread: string[] = [];
     for (const op of ops) {
-      const e = JSON.parse(op.evidence!) as InclusionProof & { blockHash: string; txid: string };
+      const e = JSON.parse(op.evidence!) as InclusionProof & { blockHash: string };
+      if (op.proof_ok === 1 && tip - e.height + 1 > depth) continue;
+      due++;
       let header: string | null;
-      try { header = await headers.headerAt(e.height); } catch (x) { unread.push((x as Error).message); continue; }
+      try { header = await blockAt(e.height); } catch (x) { unread.push((x as Error).message); continue; }
       const seen: HeaderSource = { headerAt: () => header, tipHeight: () => tip };
       let ok = 0;
-      try { ok = (await verifyTxid({ network: this.network, txid: op.state === 'confirmed' ? op.txid! : e.txid, proof: e, headers: seen, minConfirmations })).blockHash === e.blockHash ? 1 : 0; } catch { /* stays 0 */ }
+      try { ok = (await verifyTxid({ network: this.network, txid: this.settledBy(op), proof: e, headers: seen, minConfirmations })).blockHash === e.blockHash ? 1 : 0; } catch { /* stays 0 */ }
       if (!ok) bad.push(op.id);
       if (ok !== op.proof_ok) this.#tx(() => {
-        this.#run('UPDATE operations SET proof_ok=? WHERE id=?', ok, op.id);
+        // Another worker may have renewed the proof while this one was checking the old one.
+        if (this.#run('UPDATE operations SET proof_ok=? WHERE id=? AND evidence=?', ok, op.id, op.evidence!) !== 1) return;
         this.#refreeze(op);
         this.#log(op.id, ok ? 'proof-restored' : 'proof-invalidated');
       });
     }
-    if (unread.length) throw new Error(`audit incomplete: ${unread.length} of ${ops.length} operations could not be checked: ${unread[0]}`);
+    if (unread.length) throw new Error(`audit incomplete: ${unread.length} of ${due} operations could not be checked: ${unread[0]}`);
     return bad;
+  }
+  /** Settled operations whose block proof no longer holds. A voucher that depends on one is frozen. */
+  unproven(): Operation[] { return this.#all<Operation>("SELECT * FROM operations WHERE state IN ('confirmed','conflict') AND proof_ok=0 ORDER BY rowid"); }
+  /** The transaction whose block proof settled this operation: its own, or the one that ruled it out. */
+  settledBy(op: Operation): string { return op.state === 'conflict' ? (JSON.parse(op.evidence!) as { txid: string }).txid : op.txid!; }
+  /**
+   * A reorganized transaction is usually mined again in another block. Its new proof replaces the failed
+   * one. It must prove the same transaction as before: a different one is for a person to look at.
+   */
+  async renewProof(id: string, proof: InclusionProof | undefined, headers: HeaderSource, minConfirmations: number): Promise<Operation> {
+    const op = this.operation(id);
+    if (!op || (op.state !== 'confirmed' && op.state !== 'conflict') || op.proof_ok === 1) return reject('nothing to renew');
+    const seen = await verifyTxid({ network: this.network, txid: this.settledBy(op), proof, headers, minConfirmations });
+    return this.#tx(() => {
+      if (this.#run('UPDATE operations SET evidence=?, proof_ok=1 WHERE id=? AND proof_ok=0 AND evidence=?', canonical({ ...seen, index: proof!.index, nodes: proof!.nodes }), id, op.evidence!) === 1) {
+        this.#refreeze(op);
+        this.#log(id, 'proof-renewed');
+      }
+      return this.operation(id)!;
+    });
   }
 }

@@ -143,16 +143,16 @@ Each voucher output holds exactly 1 sat. Fees are paid by separate inputs at an 
 
 | Case | Covered by | Status |
 |---|---|---|
-| Issue → transfer → redeem | `lineage` lifecycle; `sdk-interop` SDK lifecycle; testnet `DemoRun` | core ✔; SDK & testnet pending runner |
+| Issue → transfer → redeem | `lineage` lifecycle; `sdk-interop` SDK lifecycle; testnet `DemoRun` | core ✔; SDK ✔; testnet ✔ through the durable ledger (`docs/EVIDENCE.md`) |
 | Invalid merchant signature | "tampered fields…", "unregistered key…" | ✔ |
 | Incorrect owner signature | "unauthorized transfer…", "previous owner…" | ✔ |
 | Altered value | "altered value on transfer…" | ✔ |
 | Wrong network | voucher "wrong network…", guard tests | ✔ |
 | Multiple successors | "multiple successors…" | ✔ |
 | Repeated payment | "issuance (fixes W3/W4/W7)" | ✔ |
-| Concurrent redemption | "duplicate redemption…" (conflict until confirmed) | ✔ in-process; cross-process DB not in scope |
+| Concurrent redemption | "duplicate redemption…" (conflict until confirmed) | ✔ in-process; across processes in `src/ledger/` |
 | Old screenshot | "presentation: old screenshot…" | ✔ |
 | Conflict / reorg | "conflicting transactions…" | ✔ |
-| Restart / retry | `SpendJournal`, `IssuanceService` anchors | ✔ in memory; durable store not built |
+| Restart / retry | `SpendJournal`, `IssuanceService` anchors | ✔ in memory; durable in `src/ledger/` |
 | Wallet loss | documented limitation (§10) | by design |
 | Overlay outage | index runs in-process; fail-closed `MISSING_EVIDENCE` | partial |

@@ -1,4 +1,4 @@
-# TICK Entitlements — v0.2
+# TICK Entitlements — v0.3
 
 Reusable voucher infrastructure for Tick Enterprises on BSV. A **TICK1 voucher** is a 1-satoshi output that carries merchant-signed terms (value, currency, terms digest) and is locked to its holder's key. Transfers and redemptions are real BSV transactions. A verifier derives each voucher's state from the transaction graph.
 
@@ -34,8 +34,8 @@ sim/            simulated chain for tests; not a network
 src/chain/      @bsv/sdk 4.0.1: tx builders, SDK CryptoPort, testnet client, demo flow
 src/cli/        keys.ts (offline key generation), lifecycle.ts (testnet run + evidence)
 web/, api/      mobile demo (in-browser keys, offline self-test) + testnet-only relay
-test/core/      46 tests with real signed transactions (run anywhere)
-test/ledger/    52 ledger tests, including separate-process and SIGKILL tests
+test/core/      48 tests with real signed transactions (run anywhere)
+test/ledger/    100 ledger tests, including separate-process, SIGKILL, reorganization and stuck-transaction tests
 test/chain/     SDK interop + client tests (need the real SDK; run in CI)
 legacy/v0.1/    original model, its 19 tests, and the 11 audit probes
 ```

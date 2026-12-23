@@ -1,7 +1,7 @@
 // The complete lifecycle through the DURABLE ledger and its signed HTTP API: issue, transfer and
-// redeem, each settled only by a verified block proof, plus attacks that must fail, plus two transactions
-// that pay no fee, get stuck, and are released. The same code
-// runs on BSV testnet (src/cli/ledger-lifecycle.ts) and, in CI, on the simulated chain.
+// redeem, each settled only by a verified block proof, plus attacks that must fail, plus two
+// transactions that pay no fee, get stuck, and are released. The same code runs on BSV testnet
+// (src/cli/ledger-lifecycle.ts) and, in CI, on the simulated chain.
 // The payment event is a TEST event signed with a throwaway secret: no money moves.
 import type { AddressInfo } from 'node:net';
 import type { Transaction } from '@bsv/sdk';
@@ -84,7 +84,16 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     const now = Date.now(), i = { action, audience: AUDIENCE, network: o.network, issuedAt: now, expiresAt: now + 60_000, idempotencyKey: `ledger-run-${action}-${String(seq++).padStart(6, '0')}`, payload };
     return post(`/v1/${action}`, JSON.stringify({ intent: i, signatures: Object.fromEntries(signers.map((k) => [bytesToHex(k.publicKey), signIntent(i, k.privateKeyBytes)])) }));
   };
-  const submit = (id: string, tx: Transaction, split: Transaction) => post('/v1/submit', JSON.stringify({ operationId: id, rawTx: bytesToHex(raw(tx)), sources: [bytesToHex(raw(split))] }));
+  /** Post a signed transaction. 503 means that the ledger could not reach the explorer, so nothing was decided: ask again. */
+  const send = async (path: string, id: string, tx: Transaction, sources: readonly Transaction[]): ReturnType<typeof post> => {
+    for (let n = 1; ; n++) {
+      const r = await post(path, JSON.stringify({ operationId: id, rawTx: bytesToHex(raw(tx)), sources: sources.map((s) => bytesToHex(raw(s))) }));
+      if (r.status !== 503 || n >= 15 || Date.now() > deadline) return r;
+      log(`asking again: ${r.body.error ?? ''}`);
+      await sleep();
+    }
+  };
+  const submit = (id: string, tx: Transaction, split: Transaction) => send('/v1/submit', id, tx, [split]);
   const work = () => workOnce({ store, chain, worker: 'ledger-run', ttlMs: LEASE_MS, minConfirmations, retryMs: o.pollMs });
   /** Drive the worker until this operation is final. Only a verified block proof can end the wait. */
   const settle = async (what: string, id: string, txid: string, outcome: 'confirmed' | 'conflict' = 'confirmed'): Promise<void> => {
@@ -122,13 +131,14 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
       if (n % 15 === 0) await client.broadcast(tx).catch(() => undefined);
     }
   };
-  /** Send a submitted transaction that pays no fee, note what the network says, then submit a release for one of its inputs. */
+  const statusOf = (txid: string): Promise<string> => client.broadcastStatus(txid).then((x) => String(x.txStatus ?? x.error ?? 'no status'), (e: Error) => e.message);
+  /** Send a submitted transaction that pays no fee, then submit a release that spends one of its inputs. */
   const release = async (what: string, opId: string, owner: TestnetKey, input: SourceUtxo): Promise<string> => {
     await work();
     const seen = store.stuck(0).find((x) => x.id === opId);
-    log(`${what}, paying no fee, was sent; the network said: ${seen?.lastReply ?? 'nothing'}`);
-    const tx = await buildReleaseTx({ owner, input }), r = await post('/v1/release', JSON.stringify({ operationId: opId, rawTx: bytesToHex(raw(tx)), sources: [] }));
-    must(`submit release for ${what}`, r.status === 202 && r.body.operation.state === 'unknown', `HTTP ${r.status} ${r.body.error ?? `still locked until a block proves it. The stuck transaction ${seen?.txid} got: ${seen?.lastReply ?? 'nothing'}`}`, tx.id('hex'));
+    must(`${what} is stuck`, seen !== undefined, seen ? `sent without a fee; first reply: ${seen.lastReply}; status now: ${await statusOf(seen.txid)}` : 'it was mined at once', seen?.txid);
+    const tx = await buildReleaseTx({ owner, input }), r = await send('/v1/release', opId, tx, []);
+    must(`submit release for ${what}`, r.status === 202 && r.body.operation.state === 'unknown', `HTTP ${r.status} ${r.body.error ?? 'still locked until a block proves which one won'}`, tx.id('hex'));
     return tx.id('hex');
   };
   let id = '';
@@ -173,7 +183,9 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     record('same payment used twice', 'refuse', again.status === 200 && again.body.operation.id === r1.body.operation.id, 'returned the first reservation; no second voucher');
     const { tx: genesis } = await buildIssueTx({ merchant: keys.merchant, anchor: slot(0), recipientPubKey: keys.alice.publicKey, cents: CENTS, termsDigest: terms, voucherId: hexToBytes(id) });
     const early = await submit(r1.body.operation.id, genesis, split);
-    record('spend a coin that is not in a block yet', 'refuse', early.status === 409, `HTTP ${early.status} ${early.body.error ?? ''}`.trim());
+    // Once in a while a block arrives within these few seconds. Then this check has nothing to refuse.
+    const quick = early.status === 202 && (await patient(async () => chain.evidence(raw(split))))?.proof !== undefined;
+    record('spend a coin that is not in a block yet', 'refuse', early.status === 409 || quick, quick ? 'not tested: a block arrived first' : `HTTP ${early.status} ${early.body.error ?? ''}`.trim());
     await inBlock('split funding in a block', split);
     const s1 = await submit(r1.body.operation.id, genesis, split);
     must('submit issue', s1.status === 202, `HTTP ${s1.status} ${s1.body.error ?? ''}`.trim(), genesis.id('hex'));
@@ -233,7 +245,7 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     await settle('transfer alice -> bob', r2.body.operation.id, moved.id('hex'));
     // The broadcaster may accept a transaction for delivery and reject it later, so its first reply
     // proves little. Alice's transfer spends the same output and is now in a block: the theft cannot be.
-    const later = await client.broadcastStatus(theft.id('hex')).then((x) => String(x.txStatus ?? x.error ?? 'no status'), (e: Error) => e.message);
+    const later = await statusOf(theft.id('hex'));
     record('eve broadcasts a theft directly', 'refuse', true, `never mined: alice's transfer spent the same output. First reply: ${net.ok ? 'accepted for delivery' : 'refused'} (${net.status}); later: ${later}`, theft.id('hex'));
     const stale = await intent('transfer', { ...from1, owner: pub('alice'), newOwner: pub('eve') }, [keys.alice]);
     record('alice spends the voucher again', 'refuse', stale.status === 409, `HTTP ${stale.status} ${stale.body.error ?? ''}`.trim());

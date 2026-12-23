@@ -39,7 +39,9 @@ export function world(t, opts = {}, chainOpts = {}) {
   const mkRedeem = (v, over = {}) => sign.redeem({ owner: who(v), from: v.outpoint, parent: parentOf(v), payer: k.cafe, ...over });
   const move = async (v, to, idem = `t-${v.outpoint}`) => { const { operation: o } = store.reserveTransfer(v.owner, idem, { voucherId: v.id, outpoint: v.outpoint, newOwner: pub(to) }); await submit(o, mkTransfer(v, to)); await drain(); return store.voucher(v.id); };
   const redeemOp = async (v, idem = 'redeem') => { const { operation: o } = store.reserveRedeem(v.owner, 'cafe', idem, { voucherId: v.id, outpoint: v.outpoint }); return submit(o, mkRedeem(v)); };
-  return { fund, dir, path, chainPath, store, chain, k, pay, req, submit, prepare, work, drain, issued, parentOf, mkTransfer, mkRedeem, move, redeemOp };
+  /** Undo blocks until the one that settled operation `id` is gone. Their transactions wait to be mined again. */
+  const undo = (id) => { const { height } = JSON.parse(store.operation(id).evidence); while (chain.headers.tipHeight() >= height) chain.reorgTip(); };
+  return { undo, fund, dir, path, chainPath, store, chain, k, pay, req, submit, prepare, work, drain, issued, parentOf, mkTransfer, mkRedeem, move, redeemOp };
 }
 const child = fileURLToPath(new URL('./child.mjs', import.meta.url)); let seq = 0;
 /** Spawn a separate OS process. `go()` releases its barrier. */
