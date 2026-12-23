@@ -4,11 +4,14 @@
 // SEEN_MULTIPLE_NODES, which the page did not list on 2026-12-23.
 export type Verdict = 'accepted' | 'refused' | 'undecided';
 
-/** RECEIVED and SENT_TO_NETWORK are undecided: the service gives them even to a transaction no node can accept. */
+const ACCEPTED: ReadonlySet<string> = new Set(['ACCEPTED_BY_NETWORK', 'SEEN_ON_NETWORK', 'SEEN_MULTIPLE_NODES', 'SEEN_ON_MULTIPLE_NODES', 'MINED', 'IMMUTABLE']);
+const REFUSED: ReadonlySet<string> = new Set(['REJECTED', 'DOUBLE_SPEND_ATTEMPTED']);
+/**
+ * Only the statuses named above decide anything. RECEIVED and SENT_TO_NETWORK are given even to a
+ * transaction no node can accept, and SEEN_IN_ORPHAN_MEMPOOL means that its parent is missing.
+ */
 export function verdictOf(status: string): Verdict {
-  if (/^SEEN_[A-Z_]+$/.test(status) || status === 'ACCEPTED_BY_NETWORK' || status === 'MINED' || status === 'IMMUTABLE') return 'accepted';
-  if (status === 'REJECTED' || status === 'DOUBLE_SPEND_ATTEMPTED') return 'refused';
-  return 'undecided';
+  return ACCEPTED.has(status) ? 'accepted' : REFUSED.has(status) ? 'refused' : 'undecided';
 }
 
 /** Did the broadcaster's answer to the submission itself refuse it? Overload and outages are not refusals. */

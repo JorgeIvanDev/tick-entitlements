@@ -5,7 +5,7 @@ name: Testnet lifecycle (manual)
 #           runner, prints an address, waits for faucet coins, then runs. Needs NO secret. The keys
 #           are deleted with the runner and never uploaded; leftover test coins are lost.
 #   probe:  checks the live testnet services and the browser demo's relay. Needs no coins or stored keys;
-#           sends only one made-up transaction that no node can accept.
+#           moves no coins. Replays the voucher recorded in docs/evidence through a fresh ledger.
 #   status: addresses and balance for the TICK_TESTNET_KEYS secret (docs/TESTNET-RUNBOOK.md).
 #   run:    the older in-memory demonstration with that secret.
 # Never put mainnet keys here.
@@ -70,6 +70,7 @@ jobs:
           mkdir -p evidence
           TICK_NETWORK=test node --no-warnings dist/cli/probe.js 2>&1 | tee evidence/probe.log
           node --no-warnings scripts/probe-relay.mjs 2>&1 | tee evidence/relay.log
+          TICK_NETWORK=test node --no-warnings dist/cli/ledger-replay.js 2>&1 | tee evidence/replay.log
           npm run build:web && LIVE_RELAY=1 node scripts/smoke-web.mjs 2>&1 | tee evidence/demo.log
       - name: Status
         if: inputs.mode == 'status'
