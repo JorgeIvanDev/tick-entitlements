@@ -1,0 +1,8 @@
+created /home/runner/work/_temp/keys/testnet-keys.json (mode 600, git-ignored)
+merchant mj4wMaKXy2nZkeyqkJKhhL4wFvaMstR5Jv
+sponsor  mpBRFQTx6M7vxPcctSefPBh1qusFzJXdrC
+alice    mkt24fyLn7HzUY5ZeefMKhbsopTxiRbAHG
+bob      n1RMFa3iss3aNxVFN9LVTTUiuSGwTeWRMQ
+eve      mpfRN7YmCLHHn3hz16YGW9EwszYhCp6UN9
+
+Fund the merchant address with at least 12000 testnet satoshis in ONE payment (e.g. https://bsvfaucet.com/).
