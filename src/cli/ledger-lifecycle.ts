@@ -7,6 +7,7 @@ import { ROLES } from '../chain/demo-flow.js';
 import type { DemoKeys } from '../chain/demo-flow.js';
 import { testnetLedgerChain } from '../chain/ledger-chain.js';
 import { runLedgerLifecycle } from '../chain/ledger-run.js';
+import { politeFetch } from '../chain/polite-fetch.js';
 import { TestnetKey } from '../chain/sdk.js';
 import { TestnetClient } from '../chain/testnet.js';
 import { assertTestnet } from '../protocol/network.js';
@@ -20,9 +21,10 @@ const minutes = (name: string, fallback: number): number => {
 };
 const wifs = readKeyFile(), log = (l: string): void => console.log(`${new Date().toISOString()} ${l}`);
 const keys = Object.fromEntries(ROLES.map((r) => [r, TestnetKey.fromWif(wifs[r] ?? '')])) as DemoKeys;
-const client = new TestnetClient();
+const fetch = politeFetch(); // one queue for every explorer request
+const client = new TestnetClient({ fetch });
 let last = '';
-const chain = testnetLedgerChain({ broadcaster: { broadcast: async (tx) => {
+const chain = testnetLedgerChain({ fetch, broadcaster: { broadcast: async (tx) => {
   const r = await client.broadcast(tx), line = `broadcast ${tx.id('hex')}: ${r.status} ${r.detail}`;
   if (line !== last) log(last = line);
   return r;

@@ -7,6 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0f1d2b">
   <title>TICK Entitlements · testnet demo</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <!--IMPORTMAP-->
   <script type="module" src="./app.js"></script>
@@ -17,7 +18,7 @@
       <span class="logo" aria-hidden="true">✓</span>
       <div>
         <h1>TICK Entitlements</h1>
-        <p class="sub">v0.2 · merchant-signed vouchers on BSV</p>
+        <p class="sub">v0.3 · merchant-signed vouchers on BSV</p>
       </div>
     </div>
     <span class="net" title="This page refuses mainnet">TESTNET ONLY</span>
@@ -70,6 +71,7 @@
         <button class="ghost" id="download" disabled>Download JSON</button>
       </div>
       <p class="hint">Public keys, txids, broadcaster responses and verifier verdicts. Never includes private keys.</p>
+      <p class="hint">This page checks vouchers in your browser. It does not use the durable server ledger, which runs separately; see <a href="https://github.com/JorgeIvanDev/tick-entitlements/blob/main/docs/LEDGER.md" rel="noreferrer">its status and limits</a>.</p>
     </section>
   </main>
 

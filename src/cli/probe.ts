@@ -1,6 +1,7 @@
 // Read-only check of the live BSV testnet services the ledger depends on. No keys, no transactions.
 //   TICK_NETWORK=test node dist/cli/probe.js
 import { testnetLedgerChain } from '../chain/ledger-chain.js';
+import { politeFetch } from '../chain/polite-fetch.js';
 import { TestnetClient } from '../chain/testnet.js';
 import { hexToBytes } from '../protocol/bytes.js';
 import { nodeCrypto } from '../crypto/node.js';
@@ -9,8 +10,9 @@ import { parseTx } from '../protocol/tx.js';
 import { verifyInclusion } from '../ledger/proof.js';
 
 assertTestnet(process.env.TICK_NETWORK);
-const client = new TestnetClient();
-const chain = testnetLedgerChain({ broadcaster: { broadcast: () => { throw new Error('the probe never broadcasts'); } } });
+const fetch = politeFetch();
+const client = new TestnetClient({ fetch });
+const chain = testnetLedgerChain({ fetch, broadcaster: { broadcast: () => { throw new Error('the probe never broadcasts'); } } });
 const json = async (path: string): Promise<{ status: number; body: unknown }> => {
   const r = await fetch(assertTestnetEndpoint(`${TESTNET_ENDPOINTS.whatsOnChainApi}/${path}`));
   const t = await r.text();

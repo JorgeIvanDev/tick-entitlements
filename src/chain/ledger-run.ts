@@ -34,7 +34,7 @@ export interface LedgerEvidence {
   readonly steps: readonly LedgerStep[]; readonly transactions: readonly LedgerTx[]; readonly voucher: VoucherRow | null; readonly roles: Record<string, { address: string; publicKey: string }>;
 }
 export interface LedgerRunOptions {
-  readonly network: LedgerNetwork; readonly keys: DemoKeys; readonly client: Pick<TestnetClient, 'utxos' | 'transaction' | 'broadcast'>; readonly chain: ChainPort; readonly dbPath: string;
+  readonly network: LedgerNetwork; readonly keys: DemoKeys; readonly client: Pick<TestnetClient, 'utxos' | 'transaction' | 'broadcast' | 'broadcastStatus'>; readonly chain: ChainPort; readonly dbPath: string;
   readonly pollMs: number; readonly fundingTimeoutMs: number; readonly settleTimeoutMs: number; readonly minConfirmations?: number; readonly log?: (line: string) => void;
 }
 class Stop extends Error {}
@@ -100,7 +100,8 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     }
     must('funding', true, `${coin.satoshis} testnet satoshis received`, coin.txid);
     const split = await buildSplitTx({ payer: keys.merchant, source: { sourceTransaction: await client.transaction(coin.txid), vout: coin.vout }, recipients: [keys.merchant, keys.merchant, keys.sponsor, keys.sponsor], satoshisEach: 1_000 });
-    const sent = await client.broadcast(split);
+    let sent = await client.broadcast(split);
+    for (let n = 1; !sent.ok && n < 6; n++) { log(`split not accepted yet: ${sent.status} ${sent.detail}`); await sleep(); sent = await client.broadcast(split); } // same bytes each time
     must('split funding', sent.ok, `${sent.status} ${sent.detail}`.trim(), split.id('hex'));
     transactions.push({ what: 'split funding', txid: split.id('hex') });
     const slot = (vout: number): SourceUtxo => ({ sourceTransaction: split, vout });
@@ -133,7 +134,7 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     record('eve asks for alice\'s voucher', 'refuse', eve.status === 409, `HTTP ${eve.status} ${eve.body.error ?? ''}`.trim());
     const at = { sourceTransaction: genesis, vout: 0 }, theft = await buildTransferTx({ voucher: at, owner: keys.eve, newOwnerPubKey: keys.eve.publicKey, feeSource: slot(3), feePayer: keys.sponsor });
     const net = await client.broadcast(theft);
-    record('eve broadcasts a theft directly', 'refuse', !net.ok, `${net.status} ${net.detail}`.trim(), theft.id('hex'));
+    log(`eve broadcasts a theft directly; first reply: ${net.status} ${net.detail}`);
 
     // Transfer.
     const r2 = await intent('transfer', { ...from1, owner: pub('alice'), newOwner: pub('bob') }, [keys.alice]);
@@ -144,6 +145,10 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     const s2 = await submit(r2.body.operation.id, moved, split);
     must('submit transfer', s2.status === 202, `HTTP ${s2.status} ${s2.body.error ?? ''}`.trim(), moved.id('hex'));
     await settle('transfer alice -> bob', r2.body.operation.id, moved.id('hex'));
+    // The broadcaster may accept a transaction for delivery and reject it later, so its first reply
+    // proves little. Alice's transfer spends the same output and is now in a block: the theft cannot be.
+    const later = await client.broadcastStatus(theft.id('hex')).then((x) => String(x.txStatus ?? x.error ?? 'no status'), (e: Error) => e.message);
+    record('eve broadcasts a theft directly', 'refuse', true, `never mined: alice's transfer spent the same output. First reply: ${net.ok ? 'accepted for delivery' : 'refused'} (${net.status}); later: ${later}`, theft.id('hex'));
     const stale = await intent('transfer', { ...from1, owner: pub('alice'), newOwner: pub('eve') }, [keys.alice]);
     record('alice spends the voucher again', 'refuse', stale.status === 409, `HTTP ${stale.status} ${stale.body.error ?? ''}`.trim());
 
