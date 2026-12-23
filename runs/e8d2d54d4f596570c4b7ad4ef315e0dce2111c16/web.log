@@ -1,0 +1,5 @@
+
+> tick-entitlements@0.3.0 build:web
+> node scripts/build-web.mjs
+
+web build: commit e8d2d54d4f59, @bsv/sdk 4.0.1, SRI yes
