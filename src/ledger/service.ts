@@ -1,7 +1,7 @@
 // HTTP boundary. Identity comes from signatures, the merchant from its registered key, and the
 // payment from the provider's signed event. Nothing in a body is believed on its own.
 import { createServer } from 'node:http';
-import type { IncomingMessage, Server } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { hexToBytes } from '../protocol/bytes.js';
 import { AuthError, verifyIntent, verifyPaymentEvent } from './auth.js';
 import type { Intent } from './auth.js';
@@ -9,25 +9,29 @@ import { Rejected } from './store.js';
 import type { Operation, Reservation, Store } from './store.js';
 
 const MAX_BODY = 512 * 1024;
-class HttpError extends Error { constructor(readonly status: number, m: string) { super(m); } }
+const DRAIN_MS = 5000;
+class BodyTooLarge extends Error {}
+async function readBody(req: IncomingMessage): Promise<string> {
+  const parts: Buffer[] = [];
+  let n = 0;
+  if (Number(req.headers['content-length']) > MAX_BODY) throw new BodyTooLarge('body too large');
+  // Returning early from the default iterator destroys the request/socket before a 413 can be sent.
+  for await (const c of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) { n += c.length; if (n > MAX_BODY) throw new BodyTooLarge('body too large'); parts.push(c); }
+  return Buffer.concat(parts).toString('utf8');
+}
 /**
- * An oversized body is read to its end (up to a hard limit) and discarded, so that the client gets
- * the 413 answer. Abandoning the stream instead resets the connection and the answer is often lost.
+ * Sends the whole 413 at once, then discards what the client is still uploading before closing.
+ * Closing with unread data resets the connection, and a client that finishes its upload before
+ * reading would lose the answer. The wait is bounded so a slow sender cannot hold the socket.
  */
-function readBody(req: IncomingMessage): Promise<string> {
-  return new Promise((ok, no) => {
-    const parts: Buffer[] = [];
-    let n = 0;
-    req.on('data', (c: Buffer) => {
-      n += c.length;
-      if (n <= MAX_BODY) parts.push(c);
-      else parts.length = 0;
-      if (n > 16 * MAX_BODY) req.destroy();
-    });
-    req.on('end', () => (n > MAX_BODY ? no(new HttpError(413, 'body too large')) : ok(Buffer.concat(parts).toString('utf8'))));
-    req.on('error', no);
-    req.on('close', () => no(new HttpError(400, 'request aborted')));
-  });
+function refuseBody(req: IncomingMessage, res: ServerResponse, message: string): void {
+  const text = JSON.stringify({ error: message });
+  res.writeHead(413, { 'content-type': 'application/json', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(text), connection: 'close' });
+  res.write(text);
+  const finish = (): void => { clearTimeout(timer); res.end(); };
+  const timer = setTimeout(finish, DRAIN_MS);
+  req.once('end', finish).once('close', finish).on('error', finish);
+  if (req.readableEnded || req.destroyed) finish(); else req.resume();
 }
 const hex = (v: unknown): Uint8Array => { if (typeof v !== 'string' || !/^(?:[0-9a-f]{2})+$/.test(v)) throw new Rejected('expected hex'); return hexToBytes(v); };
 const show = (o: Operation) => ({ id: o.id, kind: o.kind, voucherId: o.voucher_id, state: o.state, txid: o.txid });
@@ -84,7 +88,7 @@ export function createService(o: { store: Store; audience: string; paymentSecret
       if (e instanceof AuthError) return send(401, { error: e.message });
       if (e instanceof Rejected) return send(409, { error: e.message });
       if (e instanceof SyntaxError) return send(400, { error: 'invalid json' });
-      if (e instanceof HttpError) return send(e.status, { error: e.message });
+      if (e instanceof BodyTooLarge) return refuseBody(req, res, e.message);
       return send(500, { error: 'internal error' });
     }
   });
