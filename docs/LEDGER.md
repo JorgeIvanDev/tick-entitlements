@@ -2,7 +2,7 @@
 
 `src/ledger/` stores TICK1 vouchers durably and drives their transactions safely. It joins the two earlier branches: TICK1 (`claude/tick1-v0.2`) and the durable store (`thermopylae/durable-ledger`).
 
-**No Tick transaction has been broadcast on any network.** The ledger has run only against `sim/`, a simulated chain.
+**No Tick transaction has been broadcast on any network.** The complete ledger lifecycle has run only against `sim/`, a simulated chain.
 
 ## Flow
 1. **Pay.** The payment provider's signed event records a payment.
@@ -25,12 +25,13 @@ States: `reserved -> prepared -> unknown -> confirmed | conflict`, or `reserved 
 ## What the tests show
 - `test/ledger/processes.test.mjs`: separate OS processes released from a barrier. Six tests assert that all processes overlapped. Cold open needs overlap in at least one of 10 rounds. The two-server test does not measure it.
 - `test/ledger/crash.test.mjs`: real `SIGKILL` at five worker points, inside the reservation and submission transactions, and at random across three workers; plus a process suspended past its lease. This shows recovery from process death, **not power loss**.
-- `test/chain/ledger-sdk.test.mjs`: transactions built and signed by the official SDK pass through the ledger on the simulated chain. The testnet connector is tested with injected responses, not the live service.
+- `test/chain/ledger-sdk.test.mjs`: transactions built and signed by the official SDK pass through the ledger on the simulated chain. The complete lifecycle runner (`src/chain/ledger-run.ts`), with a restart and seven attacks, passes there too.
+- `src/cli/probe.ts` (workflow mode `probe`) checks the testnet connector against the **live** services, read-only. On 2026-12-23 UTC it verified a real third-party transaction's proof and reported a spent input as a verified conflict ([run 51255475625](https://github.com/JorgeIvanDev/tick-entitlements/actions/runs/51255475625)). That run then failed its later demo check because of the explorer's rate limit, since handled with retries.
 
 ## Known weaknesses
-1. **Not run on live testnet.** `src/cli/lifecycle.ts` still uses the in-memory index, not this ledger.
+1. **No Tick voucher has settled on live testnet yet.** The full run is ready: Actions > "Testnet lifecycle (manual)" > `ledger`. See [TESTNET-RUNBOOK.md](TESTNET-RUNBOOK.md).
 2. **A valid transaction that never confirms** (fee too low, dropped) stays `unknown` and holds its voucher. There is no safe abandon path yet.
-3. **The testnet connector cannot detect conflicts,** so a double-spent operation also stays `unknown` there. The simulated chain does detect them.
+3. **Conflict detection trusts the explorer to answer.** The connector asks WhatsOnChain who spent each input and the ledger verifies the reply's block proof. An explorer that withholds the answer leaves the operation `unknown`.
 4. **The header source is trusted.** Work is checked per header, but not chain linkage or most cumulative work. Testnet allows minimum-difficulty blocks, so one header is weak evidence.
 5. **Reorgs only freeze vouchers,** and only when `auditProofs` runs. Nothing schedules it. A reissue after a proven conflict also assumes that conflict is never reorganized away.
 6. **SQLite means one host.** It cannot run on Vercel functions. Several hosts need Postgres or similar.

@@ -18,9 +18,18 @@ export async function upstream(url, init = {}) {
   if (!url.startsWith(`${BROADCASTER}/`) && !url.startsWith(`${WOC}/`)) throw new Error('relay refused a non-testnet URL');
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15_000);
+  const reads = (init.method ?? 'GET') === 'GET';
   try {
-    const res = await fetch(url, { ...init, signal: ctrl.signal });
-    return { status: res.status, contentType: res.headers.get('content-type') ?? 'text/plain', text: await res.text() };
+    for (let n = 1; ; n++) {
+      const res = await fetch(url, { ...init, signal: ctrl.signal });
+      // WhatsOnChain limits requests per second. Reads are retried; a broadcast is sent once.
+      if (reads && res.status === 429 && n < 4) {
+        await res.arrayBuffer();
+        await new Promise((r) => setTimeout(r, 1_000 * n));
+        continue;
+      }
+      return { status: res.status, contentType: res.headers.get('content-type') ?? 'text/plain', text: await res.text() };
+    }
   } finally {
     clearTimeout(timer);
   }

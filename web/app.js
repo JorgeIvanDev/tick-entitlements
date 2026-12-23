@@ -3,6 +3,7 @@
 // goes to this origin's /api relay (enforced by CSP), which only talks to the
 // official BSV testnet broadcaster and WhatsOnChain testnet.
 import { DemoRun, MIN_FUNDING, ROLES } from './lib/chain/demo-flow.js';
+import { politeFetch } from './lib/chain/polite-fetch.js';
 import { TestnetKey } from './lib/chain/sdk.js';
 import { TestnetClient } from './lib/chain/testnet.js';
 import { bytesToHex } from './lib/protocol/bytes.js';
@@ -53,7 +54,7 @@ const ROLE_INFO = {
 };
 
 const keys = loadKeys();
-const client = new TestnetClient({ relay: '/api' });
+const client = new TestnetClient({ relay: '/api', fetch: politeFetch({ gapMs: 350, attempts: 4 }) });
 let run = null;
 let balance = 0;
 
