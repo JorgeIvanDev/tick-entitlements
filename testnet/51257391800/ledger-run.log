@@ -1,0 +1,37 @@
+2026-12-23T05:34:17.968Z waiting for one payment of at least 6000 testnet satoshis to mj4wMaKXy2nZkeyqkJKhhL4wFvaMstR5Jv
+2026-12-23T05:47:05.344Z PASS funding: 20000 testnet satoshis received [03459a669ad327a12caae8454450d182e69e0c30cc97c528c21441797f87a9b3]
+2026-12-23T05:47:06.328Z PASS split funding: ACCEPTED broadcast successful [78ed7b7c0e5b334c6021da4adf349059af5a2f5d0a56fb5e5d640a87d31057bb]
+2026-12-23T05:47:06.336Z PASS forged payment event: HTTP 401
+2026-12-23T05:47:06.338Z PASS signed TEST payment event: recorded (no real payment)
+2026-12-23T05:47:06.343Z PASS reserve issue: HTTP 202
+2026-12-23T05:47:06.345Z PASS same payment used twice: returned the first reservation; no second voucher
+2026-12-23T05:47:06.361Z PASS submit issue: HTTP 202 [1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220]
+2026-12-23T05:47:06.478Z broadcast 1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220: ACCEPTED broadcast successful
+2026-12-23T05:47:07.842Z issue $25.00 voucher to alice: unknown
+2026-12-23T05:53:16.150Z issue $25.00 voucher to alice: confirmed
+2026-12-23T05:53:16.150Z PASS issue $25.00 voucher to alice: verified in block 1776442 (000000004e0b13bcd235c28bb5416563cadca152e3fb5ab0fb2407a7172f9ad9) [1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220]
+2026-12-23T05:53:16.153Z PASS eve asks for alice's voucher: HTTP 409 unauthorized owner
+2026-12-23T05:53:16.167Z PASS reserve transfer: HTTP 202
+2026-12-23T05:53:16.170Z PASS eve submits a theft for alice's transfer: HTTP 409 input 0 signature is invalid
+2026-12-23T05:53:16.181Z PASS submit transfer: HTTP 202 [d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907]
+2026-12-23T05:53:16.323Z broadcast d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907: ACCEPTED broadcast successful
+2026-12-23T05:53:18.435Z eve broadcasts a theft directly; first reply: 400 {"detail":"Transaction unlocking scripts are invalid","error":"transaction failed validation","reason":"TX_INVALID (31): GoBDK fail to ValidateTransaction -\u003e TX_INVALID (31): Signature must be zero for failed CHECK(MULTI)SIG operation","status":461,"title":"Malformed transaction","txid":"506d5e99aca753f768aad5c72b760589faa998127141a9abe64ede20472bbe9f","type":"https://bitcoin-sv.github.io/arc…
+2026-12-23T05:53:18.435Z transfer alice -> bob: unknown
+2026-12-23T06:13:04.991Z transfer alice -> bob: unknown (insufficient confirmations)
+2026-12-23T06:13:57.838Z transfer alice -> bob: unknown
+2026-12-23T06:14:44.391Z transfer alice -> bob: confirmed
+2026-12-23T06:14:44.391Z PASS transfer alice -> bob: verified in block 1776443 (00000000747b77c707c8201426a2195fa6991a4e4004eeb340f63714876d8ae3) [d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907]
+2026-12-23T06:14:45.053Z PASS eve broadcasts a theft directly: never mined: alice's transfer spent the same output. First reply: refused (400); later: REJECTED [506d5e99aca753f768aad5c72b760589faa998127141a9abe64ede20472bbe9f]
+2026-12-23T06:14:45.058Z PASS alice spends the voucher again: HTTP 409 stale or inactive voucher
+2026-12-23T06:14:45.060Z PASS merchant redeems without bob: HTTP 401 missing signer
+2026-12-23T06:14:45.066Z PASS reserve redemption: HTTP 202
+2026-12-23T06:14:45.089Z PASS submit redemption: HTTP 202 [dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754]
+2026-12-23T06:14:45.091Z PASS reopen the ledger: the submitted redemption survived
+2026-12-23T06:14:45.166Z broadcast dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754: ACCEPTED broadcast successful
+2026-12-23T06:14:49.937Z redeem at the merchant: unknown
+2026-12-23T06:33:15.880Z redeem at the merchant: confirmed
+2026-12-23T06:33:15.880Z PASS redeem at the merchant: verified in block 1776444 (000000001919e162b5340bdaf08adc3d6a5835468cb8bf2ffa559323b58a6790) [dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754]
+2026-12-23T06:33:15.884Z PASS second redemption: HTTP 409 stale or inactive voucher
+2026-12-23T06:33:25.665Z PASS all block proofs re-verified: 0 invalid
+2026-12-23T06:33:27.683Z PASS independent replay from the explorer: replay: redeemed; ledger: redeemed; outstanding: 0 cents
+2026-12-23T06:33:27.686Z evidence written; all passed: true
