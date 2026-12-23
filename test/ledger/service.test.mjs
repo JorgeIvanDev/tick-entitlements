@@ -5,7 +5,7 @@ async function api(t) {
   const post = async (p, body, headers = {}) => { const r = await fetch(base + p, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers }); return { status: r.status, body: await r.json() }; };
   const env = (action, payload, signers, over = {}) => { const now = Date.now(), intent = { action, audience: AUD, network: 'simulation', issuedAt: now, expiresAt: now + 60000, idempotencyKey: 'key-0123456789-' + action, payload, ...over }; return { intent, signatures: Object.fromEntries(signers.map((x) => [pub(x), signIntent(intent, x.priv)])) }; };
   const event = (e, secret = SECRET, at) => { const b = JSON.stringify(e); return post('/v1/payments/testpay/acct_cafe', b, { 'tick-signature': signPaymentEvent(b, secret, at) }); };
-  const submit = (operationId, s2) => post('/v1/submit', { operationId, rawTx: hex(s2.tx.raw), sources: s2.sources.map(hex) }); return { ...w, post, env, event, send: submit };
+  const submit = (operationId, s2) => post('/v1/submit', { operationId, rawTx: hex(s2.tx.raw), sources: s2.sources.map(hex) }); return { ...w, base, post, env, event, send: submit };
 }
 test('full signed lifecycle over HTTP; the server never sees a private key', async (t) => {
   const a = await api(t), { cafe, alice } = a.k, p = (await a.event(paid)).body.paymentIdentity, issue = a.env('issue', { merchantKey: pub(cafe), owner: pub(alice), cents: 5000, termsHash: terms, paymentIdentity: p }, [cafe]); const r = await a.post('/v1/issue', issue); assert.equal(r.status, 202); assert.equal((await a.post('/v1/issue', issue)).status, 200);
@@ -21,3 +21,19 @@ test('payment events: forged, stale and non-final create nothing; two events for
 test('a captured transfer intent cannot be replayed after the voucher returns to the signer', async (t) => { const a = await api(t), v = await a.issued(1), first = a.env('transfer', { owner: v.owner, voucherId: v.id, outpoint: v.outpoint, newOwner: pub(a.k.bob) }, [a.k.alice]), r = await a.post('/v1/transfer', first); await a.send(r.body.operation.id, a.mkTransfer(v, a.k.bob)); await a.drain(); await a.move(a.store.voucher(v.id), a.k.alice); assert.equal((await a.post('/v1/transfer', first)).body.created, false); await a.drain(); assert.equal(a.store.voucher(v.id).owner, pub(a.k.alice)); });
 test('strangers cannot read; malformed and oversized bodies never cause a 500', async (t) => { const a = await api(t), v = await a.issued(1); assert.equal((await a.post('/v1/read', a.env('read', { key: pub(a.k.eve), voucherId: v.id }, [a.k.eve]))).status, 404); assert.equal((await a.post('/v1/issue', 'x'.repeat(600000))).status, 413); assert.equal((await a.post('/v1/issue', '{')).status, 400);
   for (const path of ['issue', 'transfer', 'redeem', 'read', 'cancel']) for (const b of ['null', '{}', '[]', '7', '{"intent":7}', '{"intent":{"payload":null},"signatures":{}}']) assert.equal((await a.post(`/v1/${path}`, b)).status, 401, path + b); for (const b of ['null', '{}', '{"operationId":1,"rawTx":"zz","sources":[]}', '{"operationId":"x","rawTx":"00","sources":[7]}']) assert.equal((await a.post('/v1/submit', b)).status, 409, b); });
+
+// An oversized streaming request must receive a real JSON 413, not a reset or timeout.
+test('body limit returns 413 for fixed and chunked requests and preserves service availability', async (t) => {
+  const a = await api(t);
+  for (let i = 0; i < 3; i++) {
+    for (const chunked of [false, true]) {
+      const body = chunked ? new ReadableStream({ start(controller) { for (let j = 0; j < 10; j++) controller.enqueue(new Uint8Array(60000)); controller.close(); } }) : 'x'.repeat(600000);
+      const response = await fetch(a.base + '/v1/issue', { method: 'POST', body, ...(chunked ? { duplex: 'half' } : {}), signal: AbortSignal.timeout(5000) });
+      assert.equal(response.status, 413);
+      assert.equal((await response.json()).error, 'body too large');
+    }
+  }
+  const health = await fetch(a.base + '/healthz', { signal: AbortSignal.timeout(5000) });
+  assert.equal(health.status, 200); assert.equal((await health.json()).ok, true);
+  assert.equal((await a.post('/v1/issue', '{')).status, 400);
+});
