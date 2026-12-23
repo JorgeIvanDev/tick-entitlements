@@ -24,9 +24,9 @@ export function headerHex(b: { version: number; previousblockhash?: string; merk
 export function testnetLedgerChain(o: { broadcaster: { broadcast(tx: Transaction): Promise<BroadcastResult> }; fetch?: FetchLike }): ChainPort {
   const doFetch: FetchLike = o.fetch ?? ((u, i) => globalThis.fetch(u, i));
   /** null = not found. Any other failure throws, so an outage is never read as "not mined". */
-  const get = async <T>(path: string): Promise<T | null> => {
+  const get = async <T>(path: string, missing: readonly number[] = [404]): Promise<T | null> => {
     const res = await doFetch(assertTestnetEndpoint(`${TESTNET_ENDPOINTS.whatsOnChainApi}/${path}`), { headers: { Accept: 'application/json' } });
-    if (res.status === 404) return null;
+    if (missing.includes(res.status)) return null;
     if (!res.ok) throw new Error(`explorer returned HTTP ${res.status}`);
     return (await res.json()) as T;
   };
@@ -66,7 +66,9 @@ export function testnetLedgerChain(o: { broadcaster: { broadcast(tx: Transaction
       if (own === 'unconfirmed') return null;
       if (own) return { proof: own };
       for (const { prevout } of tx.inputs) {
-        const s = await get<{ txid?: string }>(`tx/${prevout.txid}/${prevout.vout}/spent`);
+        // 404: the output is unspent. 400: the explorer has not seen it. Neither is a conflict, and
+        // neither may stop the ledger from sending our transaction again.
+        const s = await get<{ txid?: string }>(`tx/${prevout.txid}/${prevout.vout}/spent`, [400, 404]);
         if (!s || typeof s.txid !== 'string' || !/^[0-9a-f]{64}$/.test(s.txid) || s.txid === tx.txid) continue;
         const proof = await mined(s.txid);
         if (!proof || proof === 'unconfirmed') continue;

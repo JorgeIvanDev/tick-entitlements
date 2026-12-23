@@ -5,7 +5,7 @@ const web = new URL('../web/', import.meta.url).pathname, types = { '.html': 'te
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/')) {
-    if (!live) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('[]'); }
+    if (!live) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"result":[],"error":""}'); }
     const name = u.pathname.slice(5); if (!/^(woc|tx-status)$/.test(name)) { res.writeHead(404); return res.end(); }
     req.query = Object.fromEntries(u.searchParams); res.status = (c) => { res.statusCode = c; return res; }; res.send = (b) => res.end(b); res.json = (b) => res.end(JSON.stringify(b)); return (await import(`../api/${name}.js`)).default(req, res);
   }

@@ -4,7 +4,8 @@ name: Testnet lifecycle (manual)
 #   ledger: issue, transfer and redeem through the durable ledger. Creates throwaway keys on the
 #           runner, prints an address, waits for faucet coins, then runs. Needs NO secret. The keys
 #           are deleted with the runner and never uploaded; leftover test coins are lost.
-#   probe:  read-only check of the live testnet services and the browser demo's relay. No keys.
+#   probe:  checks the live testnet services and the browser demo's relay. Needs no coins or stored keys;
+#           sends only one made-up transaction that no node can accept.
 #   status: addresses and balance for the TICK_TESTNET_KEYS secret (docs/TESTNET-RUNBOOK.md).
 #   run:    the older in-memory demonstration with that secret.
 # Never put mainnet keys here.
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'ledger = full run, no secret needed; probe = read-only check'
+        description: 'ledger = full run, no secret needed; probe = check live services, no coins'
         type: choice
         options: [ledger, probe, status, run]
         default: ledger

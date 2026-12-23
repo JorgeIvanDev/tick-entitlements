@@ -16,11 +16,19 @@ function recorder(responder) {
 
 test('direct mode only ever requests allowlisted testnet URLs', async () => {
   const k = TestnetKey.generate();
-  const r = recorder((url) => (url.endsWith('/unspent') ? { body: [{ height: 5, tx_pos: 1, tx_hash: 'ab'.repeat(32), value: 12345 }] } : { body: {} }));
+  // The documented reply: unconfirmed coins have no height; coins already spent in the mempool are flagged.
+  const coin = (over) => ({ tx_pos: 1, tx_hash: 'ab'.repeat(32), value: 12345, isSpentInMempoolTx: false, ...over });
+  const r = recorder((url) => (url.endsWith('/unspent/all') ? { body: { address: k.address, result: [coin({ height: 5 }), coin({ tx_pos: 2 }), coin({ tx_pos: 3, isSpentInMempoolTx: true })], error: '' } } : { body: {} }));
   const c = new TestnetClient({ fetch: r.fetch });
   const utxos = await c.utxos(k.address);
-  assert.deepEqual(utxos, [{ txid: 'ab'.repeat(32), vout: 1, satoshis: 12345, height: 5 }]);
-  assert.equal(r.calls[0].url, `https://api.whatsonchain.com/v1/bsv/test/address/${k.address}/unspent`);
+  assert.deepEqual(utxos, [{ txid: 'ab'.repeat(32), vout: 1, satoshis: 12345, height: 5 }, { txid: 'ab'.repeat(32), vout: 2, satoshis: 12345, height: 0 }]);
+  assert.equal(r.calls[0].url, `https://api.whatsonchain.com/v1/bsv/test/address/${k.address}/unspent/all`);
+});
+
+test('no coins and "cannot say" are different answers', async () => {
+  const k = TestnetKey.generate(), ask = (body, status) => new TestnetClient({ fetch: recorder(() => ({ body, status })).fetch }).utxos(k.address);
+  for (const result of [[], null]) assert.deepEqual(await ask({ result, error: '' }), []);
+  for (const [body, status] of [[{ result: null, error: 'index unavailable' }], [{}], ['null'], [{ result: [] }, 500]]) await assert.rejects(ask(body, status), (e) => e.code === 'MISSING_EVIDENCE', JSON.stringify(body));
 });
 
 test('mainnet addresses are refused before any request is made', async () => {
