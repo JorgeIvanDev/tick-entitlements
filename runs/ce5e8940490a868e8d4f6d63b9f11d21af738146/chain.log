@@ -1,0 +1,116 @@
+
+> tick-entitlements@0.3.0 test:chain
+> node --no-warnings --test test/chain/*.test.mjs
+
+TAP version 13
+# Subtest: SDK-built issue, transfer and redeem pass through the durable ledger
+ok 1 - SDK-built issue, transfer and redeem pass through the durable ledger
+  ---
+  duration_ms: 185.727725
+  type: 'test'
+  ...
+# Subtest: SDK-built theft attempt is refused before it is saved
+ok 2 - SDK-built theft attempt is refused before it is saved
+  ---
+  duration_ms: 82.223898
+  type: 'test'
+  ...
+# Subtest: testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+ok 3 - testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+  ---
+  duration_ms: 70.024871
+  type: 'test'
+  ...
+# Subtest: testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+ok 4 - testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+  ---
+  duration_ms: 58.625364
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+ok 5 - full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+  ---
+  duration_ms: 355.817607
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner reports a funding timeout as a failure
+ok 6 - full ledger lifecycle runner reports a funding timeout as a failure
+  ---
+  duration_ms: 50.583045
+  type: 'test'
+  ...
+# Subtest: CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+ok 7 - CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+  ---
+  duration_ms: 316.878707
+  type: 'test'
+  ...
+# Subtest: TestnetKey: core address/WIF encoding matches the SDK
+ok 8 - TestnetKey: core address/WIF encoding matches the SDK
+  ---
+  duration_ms: 16.940293
+  type: 'test'
+  ...
+# Subtest: voucher lock is decodable by the official PushDrop template
+ok 9 - voucher lock is decodable by the official PushDrop template
+  ---
+  duration_ms: 10.390558
+  type: 'test'
+  ...
+# Subtest: core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+ok 10 - core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+  ---
+  duration_ms: 32.260725
+  type: 'test'
+  ...
+# Subtest: SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+ok 11 - SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+  ---
+  duration_ms: 130.311927
+  type: 'test'
+  ...
+# Subtest: SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+ok 12 - SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+  ---
+  duration_ms: 289.99905
+  type: 'test'
+  ...
+# Subtest: toLockingScript preserves bytes exactly
+ok 13 - toLockingScript preserves bytes exactly
+  ---
+  duration_ms: 1.303672
+  type: 'test'
+  ...
+# Subtest: direct mode only ever requests allowlisted testnet URLs
+ok 14 - direct mode only ever requests allowlisted testnet URLs
+  ---
+  duration_ms: 53.140845
+  type: 'test'
+  ...
+# Subtest: mainnet addresses are refused before any request is made
+ok 15 - mainnet addresses are refused before any request is made
+  ---
+  duration_ms: 1.075215
+  type: 'test'
+  ...
+# Subtest: explorer responses are re-hashed: a transaction with the wrong txid is refused
+ok 16 - explorer responses are re-hashed: a transaction with the wrong txid is refused
+  ---
+  duration_ms: 3.803733
+  type: 'test'
+  ...
+# Subtest: relay mode routes through the same-origin relay and interprets broadcaster statuses
+ok 17 - relay mode routes through the same-origin relay and interprets broadcaster statuses
+  ---
+  duration_ms: 1.200559
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1358.157181
