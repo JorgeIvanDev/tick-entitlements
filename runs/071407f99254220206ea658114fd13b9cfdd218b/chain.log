@@ -1,0 +1,170 @@
+
+> tick-entitlements@0.3.0 test:chain
+> node --no-warnings --test test/chain/*.test.mjs
+
+TAP version 13
+# Subtest: demo passes every step when the network reports SEEN_MULTIPLE_NODES
+ok 1 - demo passes every step when the network reports SEEN_MULTIPLE_NODES
+  ---
+  duration_ms: 618.516117
+  type: 'test'
+  ...
+# Subtest: demo passes every step when the network reports SEEN_ON_NETWORK
+ok 2 - demo passes every step when the network reports SEEN_ON_NETWORK
+  ---
+  duration_ms: 594.26132
+  type: 'test'
+  ...
+# Subtest: demo: queued is not accepted, so a transaction nobody accepts fails its step
+ok 3 - demo: queued is not accepted, so a transaction nobody accepts fails its step
+  ---
+  duration_ms: 251.486241
+  type: 'test'
+  ...
+# Subtest: demo: an attack passes only when it is refused, not when it is merely undecided
+ok 4 - demo: an attack passes only when it is refused, not when it is merely undecided
+  ---
+  duration_ms: 994.67329
+  type: 'test'
+  ...
+# Subtest: demo: an overloaded broadcaster gets the same bytes again
+ok 5 - demo: an overloaded broadcaster gets the same bytes again
+  ---
+  duration_ms: 32.528171
+  type: 'test'
+  ...
+# Subtest: SDK-built issue, transfer and redeem pass through the durable ledger
+ok 6 - SDK-built issue, transfer and redeem pass through the durable ledger
+  ---
+  duration_ms: 244.815392
+  type: 'test'
+  ...
+# Subtest: SDK-built theft attempt is refused before it is saved
+ok 7 - SDK-built theft attempt is refused before it is saved
+  ---
+  duration_ms: 119.131133
+  type: 'test'
+  ...
+# Subtest: testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+ok 8 - testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+  ---
+  duration_ms: 101.131962
+  type: 'test'
+  ...
+# Subtest: testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+ok 9 - testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+  ---
+  duration_ms: 89.820334
+  type: 'test'
+  ...
+# Subtest: testnet connector: a mined release is found even while the explorer still lists the stuck original
+ok 10 - testnet connector: a mined release is found even while the explorer still lists the stuck original
+  ---
+  duration_ms: 97.240913
+  type: 'test'
+  ...
+# Subtest: testnet connector: a lost first broadcast is sent again whether the explorer knows the parent (404) or not (400); an outage is still an error
+ok 11 - testnet connector: a lost first broadcast is sent again whether the explorer knows the parent (404) or not (400); an outage is still an error
+  ---
+  duration_ms: 115.320819
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+ok 12 - full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+  ---
+  duration_ms: 641.710202
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner reports a funding timeout as a failure
+ok 13 - full ledger lifecycle runner reports a funding timeout as a failure
+  ---
+  duration_ms: 41.210681
+  type: 'test'
+  ...
+# Subtest: polite fetch: retries reads after 429, 5xx and network errors, spaces requests, never repeats a POST
+ok 14 - polite fetch: retries reads after 429, 5xx and network errors, spaces requests, never repeats a POST
+  ---
+  duration_ms: 107.310634
+  type: 'test'
+  ...
+# Subtest: CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+ok 15 - CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+  ---
+  duration_ms: 348.249103
+  type: 'test'
+  ...
+# Subtest: TestnetKey: core address/WIF encoding matches the SDK
+ok 16 - TestnetKey: core address/WIF encoding matches the SDK
+  ---
+  duration_ms: 11.369142
+  type: 'test'
+  ...
+# Subtest: voucher lock is decodable by the official PushDrop template
+ok 17 - voucher lock is decodable by the official PushDrop template
+  ---
+  duration_ms: 10.574831
+  type: 'test'
+  ...
+# Subtest: core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+ok 18 - core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+  ---
+  duration_ms: 30.509707
+  type: 'test'
+  ...
+# Subtest: SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+ok 19 - SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+  ---
+  duration_ms: 110.463822
+  type: 'test'
+  ...
+# Subtest: SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+ok 20 - SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+  ---
+  duration_ms: 193.168517
+  type: 'test'
+  ...
+# Subtest: toLockingScript preserves bytes exactly
+ok 21 - toLockingScript preserves bytes exactly
+  ---
+  duration_ms: 0.883769
+  type: 'test'
+  ...
+# Subtest: direct mode only ever requests allowlisted testnet URLs
+ok 22 - direct mode only ever requests allowlisted testnet URLs
+  ---
+  duration_ms: 38.957941
+  type: 'test'
+  ...
+# Subtest: no coins and "cannot say" are different answers
+ok 23 - no coins and "cannot say" are different answers
+  ---
+  duration_ms: 7.561494
+  type: 'test'
+  ...
+# Subtest: mainnet addresses are refused before any request is made
+ok 24 - mainnet addresses are refused before any request is made
+  ---
+  duration_ms: 0.359591
+  type: 'test'
+  ...
+# Subtest: explorer responses are re-hashed: a transaction with the wrong txid is refused
+ok 25 - explorer responses are re-hashed: a transaction with the wrong txid is refused
+  ---
+  duration_ms: 2.759146
+  type: 'test'
+  ...
+# Subtest: relay mode routes through the same-origin relay and interprets broadcaster statuses
+ok 26 - relay mode routes through the same-origin relay and interprets broadcaster statuses
+  ---
+  duration_ms: 1.10464
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2956.928116
