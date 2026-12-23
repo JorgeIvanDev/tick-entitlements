@@ -1,0 +1,5 @@
+testnet tip 1776440
+FAIL connector evidence for a real mined transaction verifies: explorer returned HTTP 429
+spent endpoint: {"status":200,"body":{"txid":"94c2f9dc4c47786cee85dbfe4ddab2eb58085db3c281592e5effec326ba8f24d","vin":0,"status":"confirmed"}}
+FAIL a transaction whose input was spent by another is reported as a conflict that verifies: explorer returned HTTP 429
+unknown tx: {"status":404,"body":""} | broadcaster status: {"error":"transaction not found"}
