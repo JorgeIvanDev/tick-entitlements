@@ -381,9 +381,13 @@ export class Store {
   release(op: Operation, delayMs = 0): void {
     this.#tx(() => { this.#held(op); this.#run('UPDATE operations SET lease_until=0, lease_owner=NULL, not_before=? WHERE id=?', this.#clock() + delayMs, op.id); });
   }
-  /** Release the lease and try again later: after `minDelayMs`, or a twentieth of the operation's age, up to 5 minutes. */
+  /**
+   * Release the lease and try again later: after `minDelayMs`, or a twentieth of the operation's age, up to
+   * 5 minutes. The age counts in whole seconds of delay, so a young operation is never held back by it.
+   */
   retryLater(op: Operation, minDelayMs: number): void {
-    this.release(op, Math.max(minDelayMs, Math.min(Math.floor((this.#clock() - op.created_at) / 20), 300_000)));
+    const forAge = Math.floor((this.#clock() - op.created_at) / 20_000) * 1_000;
+    this.release(op, Math.max(minDelayMs, Math.min(forAge, 300_000)));
   }
   /** Keep the broadcaster's answer for the operator. It is advice, never evidence. Repeats are not logged. */
   noteReply(op: Operation, reply: string): void {
