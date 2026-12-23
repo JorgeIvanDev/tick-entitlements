@@ -2,11 +2,11 @@ import { connect } from 'node:net';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createService, signIntent, signPaymentEvent } from '../../dist/ledger/index.js'; import { hex, pub, sign, terms, world } from './fixture.mjs';
 const AUD = 'tick-test', SECRET = 'test-only-secret', paid = { paymentId: 'pay1', cents: 5000, currency: 'USD', status: 'succeeded' };
 async function api(t) {
-  const w = world(t), s = createService({ store: w.store, audience: AUD, paymentSecrets: new Map([['testpay/acct_cafe', SECRET]]) }); await new Promise((r) => s.listen(0, '127.0.0.1', r)); t.after(() => s.close()); const base = `http://127.0.0.1:${s.address().port}`;
+  const w = world(t), s = createService({ store: w.store, chain: w.chain, audience: AUD, paymentSecrets: new Map([['testpay/acct_cafe', SECRET]]) }); await new Promise((r) => s.listen(0, '127.0.0.1', r)); t.after(() => s.close()); const base = `http://127.0.0.1:${s.address().port}`;
   const post = async (p, body, headers = {}) => { const r = await fetch(base + p, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers }); return { status: r.status, body: await r.json() }; };
   const env = (action, payload, signers, over = {}) => { const now = Date.now(), intent = { action, audience: AUD, network: 'simulation', issuedAt: now, expiresAt: now + 60000, idempotencyKey: 'key-0123456789-' + action, payload, ...over }; return { intent, signatures: Object.fromEntries(signers.map((x) => [pub(x), signIntent(intent, x.priv)])) }; };
   const event = (e, secret = SECRET, at) => { const b = JSON.stringify(e); return post('/v1/payments/testpay/acct_cafe', b, { 'tick-signature': signPaymentEvent(b, secret, at) }); };
-  const submit = (operationId, s2) => post('/v1/submit', { operationId, rawTx: hex(s2.tx.raw), sources: s2.sources.map(hex) }); return { ...w, base, post, env, event, send: submit };
+  const submit = (operationId, s2) => post('/v1/submit', { operationId, rawTx: hex(s2.tx.raw), sources: w.fund(s2).sources.map(hex) }); return { ...w, base, post, env, event, send: submit };
 }
 test('full signed lifecycle over HTTP; the server never sees a private key', async (t) => {
   const a = await api(t), { cafe, alice } = a.k, p = (await a.event(paid)).body.paymentIdentity, issue = a.env('issue', { merchantKey: pub(cafe), owner: pub(alice), cents: 5000, termsHash: terms, paymentIdentity: p }, [cafe]); const r = await a.post('/v1/issue', issue); assert.equal(r.status, 202); assert.equal((await a.post('/v1/issue', issue)).status, 200);

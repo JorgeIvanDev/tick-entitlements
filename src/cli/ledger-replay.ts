@@ -49,7 +49,7 @@ const until = async (what: string, ok: () => boolean): Promise<void> => {
 };
 const blockOf = (id: string): string => (JSON.parse(store.operation(id)!.evidence ?? '{}') as { blockHash?: string }).blockHash ?? '';
 const settle = async (step: (typeof steps)[number], operation: Operation): Promise<string> => {
-  store.submit(operation.id, step.raw, [split!.raw]);
+  await store.submit(operation.id, step.raw, [split!.raw], chain);
   await until(`${step.what}: settled in the recorded block`, () => store.operation(operation.id)!.state === 'confirmed' && blockOf(operation.id) === step.blockHash);
   return operation.id;
 };
