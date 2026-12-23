@@ -1,0 +1,16 @@
+docs/evidence/ledger-testnet-run-51257391800.json, run of 2026-12-23T05:34:17.949Z
+PASS split funding: 78ed7b7c0e5b334c6021da4adf349059af5a2f5d0a56fb5e5d640a87d31057bb, 1 input(s) authorized, block 1776442 000000004e0b13bcd235c28bb5416563cadca152e3fb5ab0fb2407a7172f9ad9, 59 confirmations
+PASS issue $25.00 voucher to alice: 1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220, 1 input(s) authorized, block 1776442 000000004e0b13bcd235c28bb5416563cadca152e3fb5ab0fb2407a7172f9ad9, 59 confirmations
+PASS transfer alice -> bob: d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907, 2 input(s) authorized, block 1776443 00000000747b77c707c8201426a2195fa6991a4e4004eeb340f63714876d8ae3, 58 confirmations
+PASS redeem at the merchant: dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754, 2 input(s) authorized, block 1776444 000000001919e162b5340bdaf08adc3d6a5835468cb8bf2ffa559323b58a6790, 57 confirmations
+PASS those blocks are on one chain: 1776442 to 1776444, each header names the one before it
+docs/evidence/ledger-testnet-run-51405081629.json, run of 2026-12-23T18:20:01.135Z
+PASS split funding in a block: d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30, 1 input(s) authorized, block 1776492 0000000014618b4dc2d845b1b85671886a1d62417049cc1ac27ed5127ef0876b, 9 confirmations
+PASS issue $25.00 voucher to alice: bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552, 1 input(s) authorized, block 1776494 000000005d776c317cba3da99b82c6e633830e1e0c23f7bcd1cf87d8f140b697, 7 confirmations; recorded in 000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1, which a reorganization has replaced since
+PASS release of the second voucher: 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0, 1 input(s) authorized, block 1776494 000000005d776c317cba3da99b82c6e633830e1e0c23f7bcd1cf87d8f140b697, 7 confirmations; recorded in 000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1, which a reorganization has replaced since
+PASS release of alice's transfer: 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef, 1 input(s) authorized, block 1776495 00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923, 6 confirmations
+PASS reissue $25.00 voucher to alice: 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32, 1 input(s) authorized, block 1776495 00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923, 6 confirmations
+PASS transfer alice -> bob: 05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce, 2 input(s) authorized, block 1776496 00000000677e2958b74d661dcdfa8fa8d5ee6139cd1d383fba67a583c5b72ed6, 5 confirmations
+PASS redeem at the merchant: 5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f, 2 input(s) authorized, block 1776497 000000000049561dae93f41adce78b896d65850e668dcca7c9c64617d29af49e, 4 confirmations
+PASS those blocks are on one chain: 1776492 to 1776497, each header names the one before it
+every recorded transaction verified

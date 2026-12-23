@@ -1,0 +1,10 @@
+PASS the first Tick voucher is recognised as accepted: 1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220 MINED
+PASS the relay tells which transaction spent a voucher: 1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220:0 was spent by d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907
+PASS a spend that is not in a block yet is reported too: fa9a64af609446a2d1b9e3475e85b18e02392847afdcad3af02717426115fd14:0 was spent by 7c1de310e58db43dff6d5d87cc1f982ad355633875d063a4002764144510325f, still unconfirmed
+INFO first reply: {"ok":false,"status":"HTTP_400","detail":"Transaction unlocking scripts are invalid","txid":"d892e02938a8d4a9a2b18e01921f95566c68380f46f901ca02497cbbd5ecd4c4"}
+INFO last status: {"txStatus":"HTTP_400"}
+PASS a transaction signed with the wrong key is refused: d892e02938a8d4a9a2b18e01921f95566c68380f46f901ca02497cbbd5ecd4c4 HTTP_400
+INFO issue: {"ok":true,"status":"RECEIVED","detail":"{\"txid\":\"e9de19e7566f947e5880af76c9ab891ba98911ffb415ce59b1d6d335514830a7\",\"status\":202,\"txStatus\":\"RECEIVED\"}","txid":"e9de19e7566f947e5880af76c9ab891ba98911ffb415ce59b1d6d335514830a7"}
+INFO redemption: {"ok":true,"status":"RECEIVED","detail":"{\"txid\":\"ef3cb37c1afad4f4bd23430a197436a50438153a43279f0d7171f3b71569ccaf\",\"status\":202,\"txStatus\":\"RECEIVED\"}","txid":"ef3cb37c1afad4f4bd23430a197436a50438153a43279f0d7171f3b71569ccaf"}
+INFO redemption with a wrong signature: {"ok":false,"status":"HTTP_400","detail":"Transaction unlocking scripts are invalid","txid":"16069ddb598051fbca316ee660853b1ca57aab745de735a5e4bfc3099c7cc482"}
+PASS the network's own checker accepts what the two phones sign, and refuses it with a wrong signature: issue 493 bytes, redemption 452 bytes
