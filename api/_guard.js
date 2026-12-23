@@ -5,7 +5,7 @@ export const BROADCASTER = 'https://arcade-v2-testnet-us-1.bsvblockchain.tech';
 export const WOC = 'https://api.whatsonchain.com/v1/bsv/test';
 
 const TXID = /^[0-9a-f]{64}$/;
-const WOC_PATHS = [/^tx\/[0-9a-f]{64}\/hex$/, /^tx\/hash\/[0-9a-f]{64}$/, /^address\/[mn][1-9A-HJ-NP-Za-km-z]{25,34}\/unspent\/all$/, /^chain\/info$/];
+const WOC_PATHS = [/^tx\/[0-9a-f]{64}\/hex$/, /^tx\/[0-9a-f]{64}\/\d{1,5}\/spent$/, /^tx\/hash\/[0-9a-f]{64}$/, /^address\/[mn][1-9A-HJ-NP-Za-km-z]{25,34}\/unspent\/all$/, /^chain\/info$/];
 
 export const isTxid = (s) => typeof s === 'string' && TXID.test(s);
 export const isAllowedWocPath = (p) => typeof p === 'string' && WOC_PATHS.some((r) => r.test(p));

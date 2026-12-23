@@ -1,5 +1,5 @@
 // Builds the static demo into web/ after `tsc`:
-//  - copies the compiled browser-safe modules (dist/protocol, dist/chain without the server ledger) to web/lib
+//  - copies the compiled browser-safe modules (dist/protocol, qr, phones, chain without the server ledger) to web/lib
 //  - generates fixtures.json with the dependency-free core signer (node:crypto),
 //    which the in-browser self-test cross-checks against @bsv/sdk
 //  - writes build.json, the import map (pinned @bsv/sdk + SRI when reachable) and a CSP
@@ -15,7 +15,7 @@ const lib = join(web, 'lib');
 
 rmSync(lib, { recursive: true, force: true });
 mkdirSync(lib, { recursive: true });
-for (const dir of ['protocol', 'chain']) {
+for (const dir of ['protocol', 'chain', 'qr', 'phones']) {
   cpSync(join(root, 'dist', dir), join(lib, dir), { recursive: true, filter: (src) => !/\.d\.ts$|[\\/]ledger-(chain|run)\.js$/.test(src) });
 }
 
@@ -83,8 +83,10 @@ function commit() {
 const build = { commit: commit(), sdkVersion, sdkUrl, sri: Boolean(integrity), builtAt: new Date().toISOString() };
 writeFileSync(join(lib, 'build.json'), JSON.stringify(build, null, 1));
 
-const html = readFileSync(join(web, 'index.template.html'), 'utf8')
-  .replace('<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${csp}">`)
-  .replace('<!--IMPORTMAP-->', `<script type="importmap">${importMap}</script>`);
-writeFileSync(join(web, 'index.html'), html);
+for (const page of ['index', 'shop', 'wallet']) {
+  const html = readFileSync(join(web, `${page}.template.html`), 'utf8')
+    .replace('<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${csp}">`)
+    .replace('<!--IMPORTMAP-->', `<script type="importmap">${importMap}</script>`);
+  writeFileSync(join(web, `${page}.html`), html);
+}
 console.log(`web build: commit ${build.commit.slice(0, 12)}, @bsv/sdk ${sdkVersion}, SRI ${build.sri ? 'yes' : 'no'}`);
