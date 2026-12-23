@@ -1,10 +1,10 @@
 // Decides whether a signed transaction does exactly what a reserved operation says.
 // TICK1 rules come from VoucherIndex, the same code every other verifier runs.
-import { bytesToHex, hexToBytes } from '../protocol/bytes.js';
+import { bytesToHex, concatBytes, equalBytes, hexToBytes } from '../protocol/bytes.js';
 import type { Bytes } from '../protocol/bytes.js';
 import { nodeCrypto } from '../crypto/node.js';
 import type { MerchantRegistry } from '../protocol/registry.js';
-import { parseP2PKH } from '../protocol/script.js';
+import { OP, encodePush, parseP2PKH, parseScript, parseVoucherLockingScript } from '../protocol/script.js';
 import { templateScriptVerifier } from '../protocol/scriptcheck.js';
 import { outpointKey, parseTx } from '../protocol/tx.js';
 import type { TxOutputView, TxView } from '../protocol/tx.js';
@@ -28,9 +28,32 @@ export function parseStrict(raw: Bytes): TxView {
   return tx;
 }
 
+/** A block reward cannot be spent for 100 blocks. */
+export const COINBASE_MATURITY = 100;
+export const isCoinbase = (raw: Bytes): boolean => parseTx(raw, nodeCrypto.sha256).inputs[0]!.prevout.txid === '0'.repeat(64);
+
 const verifyScript = templateScriptVerifier(nodeCrypto);
 
-/** The outputs a transaction spends. Throws unless every one is known, every signature is valid and the fee is enough. */
+/**
+ * Nodes refuse some transactions although every signature is valid. The ledger has to refuse them first:
+ * otherwise the voucher would be locked behind a transaction that nobody will mine. The unlocking
+ * scripts matter most, because no signature covers them, so anyone could re-encode them.
+ */
+function checkMineable(tx: TxView): void {
+  if (tx.version !== 1) throw new Error('transaction version must be 1');
+  if (tx.lockTime !== 0 && tx.inputs.some((i) => i.sequence !== 0xffffffff)) throw new Error('the transaction is not final');
+  tx.inputs.forEach((input, i) => {
+    const pushes = parseScript(input.unlockingScript).map((c) => encodePush(c.data ?? new Uint8Array()));
+    if (!equalBytes(concatBytes(...pushes), input.unlockingScript)) throw new Error(`input ${i} is not in its shortest encoding`);
+  });
+  for (const { lockingScript: script, satoshis } of tx.outputs) {
+    if (script[0] === OP.OP_0 && script[1] === OP.OP_RETURN) continue; // data only
+    if (!parseP2PKH(script) && !parseVoucherLockingScript(script)) throw new Error('outputs must be vouchers, ordinary addresses or data');
+    if (satoshis === 0n) throw new Error('only a data output may be worth nothing');
+  }
+}
+
+/** The outputs a transaction spends. Throws unless every one is known, every signature is valid, the fee is enough and nodes would take it. */
 function checkSpends(tx: TxView, known: ReadonlyMap<string, TxView>, minFeePerKb: number): TxOutputView[] {
   let spare = 0n;
   const spent = tx.inputs.map((input, i) => {
@@ -43,6 +66,7 @@ function checkSpends(tx: TxView, known: ReadonlyMap<string, TxView>, minFeePerKb
   for (const o of tx.outputs) spare -= o.satoshis;
   if (spare < 0n) throw new Error('outputs exceed inputs');
   if (spare * 1000n < BigInt(minFeePerKb) * BigInt(tx.raw.length)) throw new Error(`fee too low: ${spare} satoshis for ${tx.raw.length} bytes, need ${minFeePerKb} per 1000 bytes`);
+  checkMineable(tx);
   return spent;
 }
 /** Transactions that supplied the ordinary (non-voucher) coins being spent. */
@@ -72,6 +96,8 @@ export function checkCandidate(p: { expected: Expected; raw: Bytes; sources: rea
   const sources = p.sources.map(parseStrict);
   const history = p.history.map((h) => ({ ...h, tx: parseStrict(h.raw), src: h.sources.map(parseStrict) }));
   const spent = checkSpends(tx, byId([...sources, ...history.flatMap((h) => [h.tx, ...h.src])]), p.minFeePerKb);
+  // Anything else could be an output that does not exist, and coinsOf would not report it.
+  if (tx.inputs.some((i, n) => !parseP2PKH(spent[n]!.lockingScript) && (want.kind === 'issue' || outpointKey(i.prevout) !== want.outpoint))) no('candidate may spend only the reserved voucher and ordinary coins');
   // Steps of this voucher's own history are already proven.
   const coins = coinsOf(tx, spent).filter((id) => !history.some((h) => h.tx.txid === id));
   // Otherwise nothing but the voucher itself could release this transaction if it got stuck.

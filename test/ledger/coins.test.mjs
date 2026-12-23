@@ -1,5 +1,5 @@
 // Every ordinary coin a transaction spends must already be in a block, and the fee must be one that
-// miners accept. Otherwise a fee payer could lock someone's voucher behind a transaction that can be
+// miners accept. (mineable.test.mjs covers the other reasons for which nodes refuse a transaction.) Otherwise a fee payer could lock someone's voucher behind a transaction that can be
 // neither mined nor released.
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { Store, Unavailable, createService } from '../../dist/ledger/index.js';
@@ -13,7 +13,7 @@ const held = (w) => w.store.db.prepare('SELECT count(*) n FROM spent_inputs').ge
 
 test('a fee coin nobody can find is refused, and the voucher is not locked by it', async (t) => {
   const w = world(t), v = await w.issued(1), op = reserve(w, v), s = w.mkTransfer(v, w.k.bob, { funding: fundingTx(w.k.eve, 1) }), before = held(w);
-  await assert.rejects(send(w, op, s), /is not in a block yet/);
+  await assert.rejects(send(w, op, s), /needs 1 confirmation first/);
   assert.deepEqual([w.store.operation(op.id).state, w.store.operation(op.id).candidate, held(w)], ['reserved', null, before]);
   w.store.cancel(op.id, v.owner);
   assert.equal((await w.move(v, w.k.bob, 'with a real coin')).owner, pub(w.k.bob));
@@ -21,18 +21,18 @@ test('a fee coin nobody can find is refused, and the voucher is not locked by it
 
 test('the same transaction is accepted once its coin is in a block with enough confirmations', async (t) => {
   const w = world(t), v = await w.issued(1), op = reserve(w, v), s = w.mkTransfer(v, w.k.bob);
-  await assert.rejects(send(w, op, s), /not in a block/); mine(w, s);
-  await assert.rejects(send(w, op, s, w.chain, 2), /not in a block/); w.chain.mine();
+  await assert.rejects(send(w, op, s), /needs 1 confirmation first/); mine(w, s);
+  await assert.rejects(send(w, op, s, w.chain, 2), /needs 2 confirmations first/); w.chain.mine();
   assert.equal((await send(w, op, s, w.chain, 2)).state, 'prepared');
 });
 
 test("an issue's anchor and the coins of a redemption or a release are checked in the same way", async (t) => {
   const w = world(t), v = await w.issued(1), { operation: issue } = w.store.reserveIssue('cafe', 'second', w.req(2)), { operation: redeem } = w.store.reserveRedeem(v.owner, 'cafe', 'r', { voucherId: v.id, outpoint: v.outpoint });
   const funding = fundingTx(w.k.cafe, 1), first = sign.issue({ merchant: w.k.cafe, owner: w.k.alice, voucherId: issue.voucher_id, funding });
-  await assert.rejects(send(w, issue, first), /not in a block/); await assert.rejects(send(w, redeem, w.mkRedeem(v)), /not in a block/);
+  await assert.rejects(send(w, issue, first), /needs 1 confirmation first/); await assert.rejects(send(w, redeem, w.mkRedeem(v)), /needs 1 confirmation first/);
   mine(w, first); await send(w, issue, first);
   const made = sign.release({ owner: w.k.cafe, funding, extra: [fundingTx(w.k.cafe, 1)] });
-  await assert.rejects(w.store.submitRelease(issue.id, made.tx.raw, made.sources, w.chain), /not in a block/); assert.equal(w.store.releasesOf(issue).length, 0);
+  await assert.rejects(w.store.submitRelease(issue.id, made.tx.raw, made.sources, w.chain), /needs 1 confirmation first/); assert.equal(w.store.releasesOf(issue).length, 0);
   mine(w, made); assert.equal((await w.store.submitRelease(issue.id, made.tx.raw, made.sources, w.chain)).state, 'prepared');
 });
 
@@ -51,6 +51,14 @@ test('if the chain cannot be read, or answers with a proof that does not hold, n
   chain = w.chain; assert.equal(await post(), 409); mine(w, s); assert.equal(await post(), 202);
 });
 
+test('a service asked for more confirmations applies that to operations and to releases', async (t) => {
+  const w = world(t), { operation: o } = w.store.reserveIssue('cafe', 'k', w.req(1)), funding = fundingTx(w.k.cafe, 1), s = sign.issue({ merchant: w.k.cafe, owner: w.k.alice, voucherId: o.voucher_id, funding }), r = sign.release({ owner: w.k.cafe, funding, extra: [fundingTx(w.k.cafe, 1)] });
+  const server = createService({ store: w.store, chain: w.chain, audience: 'x', minConfirmations: 2 }); await new Promise((ok) => server.listen(0, '127.0.0.1', ok)); t.after(() => server.close());
+  const post = async (path, x) => (await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method: 'POST', body: JSON.stringify({ operationId: o.id, rawTx: hex(x.tx.raw), sources: x.sources.map(hex) }) })).status;
+  mine(w, s); assert.equal(await post('/v1/submit', s), 409); w.chain.mine(); assert.equal(await post('/v1/submit', s), 202);
+  mine(w, r); assert.equal(await post('/v1/release', r), 409); w.chain.mine(); assert.equal(await post('/v1/release', r), 202);
+});
+
 test('a fee below the minimum is refused; one that just meets it is accepted', async (t) => {
   const w = world(t), v = await w.issued(1), { operation: issue } = w.store.reserveIssue('cafe', 'second', w.req(2)), at = (rate) => { const s = new Store(w.path, { network: 'simulation', minFeePerKb: rate }); t.after(() => s.close()); return s; };
   for (const [op, s, spare] of [[reserve(w, v), w.mkTransfer(v, w.k.bob, { change: 9_970n }), 30n], [issue, sign.issue({ merchant: w.k.cafe, owner: w.k.alice, voucherId: issue.voucher_id, change: 9_970n }), 29n]]) {
@@ -66,6 +74,6 @@ test('a fee below the minimum is refused; one that just meets it is accepted', a
 test('someone else\'s made-up coin cannot be used to lock a voucher, however it is presented', async (t) => {
   const w = world(t), v = await w.issued(1), op = reserve(w, v), thief = key(), made = fundingTx(thief, 1), s = w.mkTransfer(v, w.k.bob, { payer: thief, funding: made });
   // Twice in a row, with the made-up coin repeated, and together with a real one.
-  for (const sources of [s.sources, [...s.sources, ...s.sources], [...s.sources, fundingTx(w.k.eve, 1).raw]]) await assert.rejects(w.store.submit(op.id, s.tx.raw, sources, w.chain), /not in a block/);
+  for (const sources of [s.sources, [...s.sources, ...s.sources], [...s.sources, fundingTx(w.k.eve, 1).raw]]) await assert.rejects(w.store.submit(op.id, s.tx.raw, sources, w.chain), /needs 1 confirmation first/);
   assert.equal(w.store.operation(op.id).state, 'reserved');
 });

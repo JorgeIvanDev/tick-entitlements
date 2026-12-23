@@ -11,7 +11,7 @@ import type { MerchantKeyStatus } from '../protocol/registry.js';
 import { outpointKey, txidOf } from '../protocol/tx.js';
 import { MAX_CENTS, newVoucherId } from '../protocol/voucher.js';
 import { canonical, digest } from './canonical.js';
-import { checkCandidate, checkRelease, parseStrict } from './candidate.js';
+import { checkCandidate, checkRelease, parseStrict, COINBASE_MATURITY, isCoinbase } from './candidate.js';
 import type { ConfirmedStep, Expected } from './candidate.js';
 import { verifyInclusion, verifyTxid } from './proof.js';
 import type { HeaderSource, InclusionProof, LedgerNetwork } from './proof.js';
@@ -279,23 +279,23 @@ export class Store {
 
   // --- submission: the exact signed bytes are verified and committed BEFORE any broadcast ---
   /**
-   * Every ordinary coin must already be in a block. Otherwise whoever pays the fee could name a coin that
-   * does not exist, and the voucher would be locked behind a transaction that can be neither mined nor
-   * released.
+   * Every ordinary coin must already be in a block and spendable. Otherwise whoever pays the fee could name
+   * a coin that does not exist, and the voucher would be locked behind a transaction that can be neither
+   * mined nor released.
    */
   async #coinsExist(coins: readonly string[], sources: readonly Bytes[], chain: Pick<ChainPort, 'evidence' | 'headers'>, minConfirmations: number): Promise<void> {
     const known = new Map(sources.map((s) => [txidOf(s, nodeCrypto.sha256), s]));
     for (const txid of coins) {
-      const rawTx = known.get(txid)!;
+      const rawTx = known.get(txid)!, need = isCoinbase(rawTx) ? Math.max(minConfirmations, COINBASE_MATURITY) : minConfirmations;
       let proof: InclusionProof | undefined;
       try {
         proof = (await chain.evidence(rawTx))?.proof;
-        if (proof) await verifyInclusion({ network: this.network, rawTx, proof, headers: chain.headers, minConfirmations });
+        if (proof) await verifyInclusion({ network: this.network, rawTx, proof, headers: chain.headers, minConfirmations: need });
       } catch (e) {
         if (/insufficient confirmations/.test((e as Error).message)) proof = undefined;
         else throw new Unavailable(`could not check the coin from ${txid}: ${(e as Error).message}`);
       }
-      if (!proof) reject(`the coin from ${txid} is not in a block yet`);
+      if (!proof) reject(`the coin from ${txid} needs ${need} confirmation${need === 1 ? '' : 's'} first`);
     }
   }
   /** Needs no separate authentication: the transaction must carry the owner's and merchant's signatures. */

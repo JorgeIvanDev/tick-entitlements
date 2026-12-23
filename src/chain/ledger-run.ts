@@ -70,7 +70,7 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
   const open = (): Store => new Store(o.dbPath, { network: o.network, minFeePerKb: 0 });
   let store = open(), base = '', stop = async (): Promise<void> => {};
   const serve = async (): Promise<void> => {
-    const s = createService({ store, chain, audience: AUDIENCE, paymentSecrets: new Map([['testpay/acct_cafe', secret]]) });
+    const s = createService({ store, chain, minConfirmations, audience: AUDIENCE, paymentSecrets: new Map([['testpay/acct_cafe', secret]]) });
     await new Promise<void>((r) => s.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
     stop = () => new Promise((r) => { s.close(() => r()); s.closeAllConnections(); });

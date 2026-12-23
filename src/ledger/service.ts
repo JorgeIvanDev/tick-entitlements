@@ -37,9 +37,9 @@ function refuseBody(req: IncomingMessage, res: ServerResponse, message: string):
 const hex = (v: unknown): Uint8Array => { if (typeof v !== 'string' || !/^(?:[0-9a-f]{2})+$/.test(v)) throw new Rejected('expected hex'); return hexToBytes(v); };
 const show = (o: Operation) => ({ id: o.id, kind: o.kind, voucherId: o.voucher_id, state: o.state, txid: o.txid });
 
-/** chain: used to check that submitted coins exist. paymentSecrets: `${provider}/${account}` -> webhook secret, supplied by the environment. */
-export function createService(o: { store: Store; chain: Pick<ChainPort, 'evidence' | 'headers'>; audience: string; paymentSecrets?: ReadonlyMap<string, string>; clock?: () => number }): Server {
-  const { store, chain, audience, paymentSecrets = new Map<string, string>(), clock = Date.now } = o;
+/** chain, minConfirmations: used to check submitted coins. paymentSecrets: `${provider}/${account}` -> webhook secret, supplied by the environment. */
+export function createService(o: { store: Store; chain: Pick<ChainPort, 'evidence' | 'headers'>; audience: string; minConfirmations?: number; paymentSecrets?: ReadonlyMap<string, string>; clock?: () => number }): Server {
+  const { store, chain, audience, minConfirmations = 1, paymentSecrets = new Map<string, string>(), clock = Date.now } = o;
   type Payload = Record<string, never>;
   const peek = (env: unknown): Record<string, unknown> => ((env as { intent?: Intent } | null)?.intent?.payload ?? {}) as Record<string, unknown>;
   const auth = (env: unknown, action: string, signers: unknown[]): { p: Payload; key: string } => {
@@ -71,7 +71,7 @@ export function createService(o: { store: Store; chain: Pick<ChainPort, 'evidenc
       if (path === '/v1/submit' || path === '/v1/release') {
         if (!Array.isArray(body.sources) || body.sources.length > 32) throw new Rejected('sources must be a list of at most 32');
         const id = String(body.operationId), rawTx = hex(body.rawTx), sources = body.sources.map(hex);
-        return send(202, { operation: show(await (path === '/v1/submit' ? store.submit(id, rawTx, sources, chain) : store.submitRelease(id, rawTx, sources, chain))) });
+        return send(202, { operation: show(await (path === '/v1/submit' ? store.submit(id, rawTx, sources, chain, minConfirmations) : store.submitRelease(id, rawTx, sources, chain, minConfirmations))) });
       }
       if (path === '/v1/cancel') {
         const who = peek(body).key, { p } = auth(body, 'cancel', [who]);

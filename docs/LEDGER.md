@@ -25,7 +25,13 @@ A signed transaction cannot be cancelled: anyone who has a copy could still get 
 
 If the block that proved a release is later undone, the voucher freezes, and the payment cannot be reissued, until the release is proven again.
 
-Two rules at submission make sure that a release is always possible: a transfer or redemption needs a fee input separate from the voucher, and every coin must already be in a block. Without the second rule, a fee payer could name a coin that does not exist, and the voucher would be locked behind a transaction that can be neither mined nor released.
+The best release is one that is never needed. So at submission the ledger refuses whatever nodes would not mine, even if every signature is valid:
+- a coin that is not in a block yet, or does not exist, or is a block reward with fewer than 100 confirmations;
+- a fee below `minFeePerKb` (default 50 satoshis per 1,000 bytes; testnet asks for 1);
+- a transaction that is not final, is not version 1, or has an unlocking script that is not in its shortest form. No signature covers unlocking scripts, so anyone could re-encode them;
+- outputs other than vouchers, ordinary addresses and data, and inputs other than the reserved voucher and ordinary coins.
+
+A transfer or redemption also needs a fee input separate from the voucher. Otherwise nothing but the voucher itself could release it.
 
 ## Which version of each overlap was kept
 | Concern | Kept | Why |
@@ -41,7 +47,7 @@ Two rules at submission make sure that a release is always possible: a transfer 
 - `test/ledger/crash.test.mjs`: real `SIGKILL` at five worker points, inside the reservation and submission transactions, and at random across three workers; plus a process suspended past its lease. This shows recovery from process death, **not power loss**.
 - `test/ledger/standing-worker.test.mjs`: `runWorker` settles, freezes after a reorganization and recovers without being called; an explorer outage freezes nothing.
 - `test/ledger/release.test.mjs`: stuck issues, transfers and redemptions are released; a release cannot touch a voucher or be made by a stranger; `SIGKILL` at five points; three workers race three processes that submit releases, and the ledger agrees with the chain every time; reorganized releases.
-- `test/ledger/coins.test.mjs`: made-up or unmined coins and fees below the minimum are refused before anything is saved; an unreachable explorer decides nothing.
+- `test/ledger/coins.test.mjs` and `mineable.test.mjs`: each of the refusals listed above, before anything is saved, with its exact limit where it has one; an unreachable explorer decides nothing.
 - `test/chain/ledger-sdk.test.mjs`: transactions built and signed by the official SDK pass through the ledger on the simulated chain. The complete lifecycle runner (`src/chain/ledger-run.ts`), with a restart, two stuck transactions and eleven requests that must be refused, passes there too.
 - `test/ledger/live-lifecycle.test.mjs`: the real testnet transactions, replayed offline from their raw bytes, headers and merkle proofs.
 - `src/cli/probe.ts` (workflow mode `probe`) checks the testnet connector against the **live** services. It needs no coins; it sends two made-up transactions that no node can accept. On 2026-12-23 UTC it verified a real third-party transaction's proof and reported a spent input as a verified conflict ([run 51255475625](https://github.com/JorgeIvanDev/tick-entitlements/actions/runs/51255475625)). That run then failed its later demo check because of the explorer's rate limit, since handled with retries.
@@ -49,11 +55,12 @@ Two rules at submission make sure that a release is always possible: a transfer 
 
 ## Known weaknesses
 1. **One live run is not much evidence.** It used one voucher, one machine holding every key, and one confirmation per step. To repeat it: Actions > "Testnet lifecycle (manual)" > `ledger`. See [TESTNET-RUNBOOK.md](TESTNET-RUNBOOK.md).
-2. **A release needs the fee payer.** If they refuse, or have lost their key, the voucher stays locked for as long as the transaction is not mined. Let the merchant or a trusted sponsor pay the fee. The holder cannot yet replace a stuck transfer alone.
+2. **A release needs the fee payer.** If a transaction gets stuck for a reason not listed above and they refuse, or have lost their key, the voucher stays locked for as long as the transaction is not mined. Let the merchant or a trusted sponsor pay the fee. The holder cannot yet replace a stuck transfer alone.
 3. **Conflict detection trusts the explorer to answer.** The connector asks WhatsOnChain who spent each input and the ledger verifies the reply's block proof. An explorer that withholds the answer leaves the operation `unknown`.
 4. **The header source is trusted.** Work is checked per header, but not chain linkage or most cumulative work. Testnet allows minimum-difficulty blocks, so one header is weak evidence.
 5. **A reorganization can still need a person.** If a different transaction takes the place of the one that settled an operation, the voucher stays frozen (for a released issue, the payment stays blocked), and there is no tool yet to resolve it. Blocks more than 144 confirmations deep are not re-checked.
 6. **Nothing hosts the ledger yet.** The HTTP service and `runWorker` have no server process around them. SQLite means one always-on host with a disk; it cannot run on Vercel functions. Several hosts need Postgres or similar.
 7. **Refunds, chargebacks, partial redemption and lost holder keys are not handled.** A lost key means a lost voucher.
-8. **Coins must be mined before they can be used.** Change from one operation cannot pay for the next one until a block has come, so a busy merchant has to prepare small coins in advance.
-9. No BRC-100 wallet adapter, admin authentication, rate limiting or TLS. `/v1/submit` and `/v1/release` verify signatures and ask the explorer about coins for anyone who asks, so they need rate limiting. No independent security review.
+8. **A coin's block can be undone after it was checked.** If its owner then spends it differently, the transaction using it can never be mined or released. `createService` and the worker take `minConfirmations`; the default of 1 suits testnet, not real value.
+9. **Coins must be mined before they can be used.** Change from one operation cannot pay for the next one until a block has come, so a busy merchant has to prepare small coins in advance.
+10. No BRC-100 wallet adapter, admin authentication, rate limiting or TLS. `/v1/submit` and `/v1/release` verify signatures and ask the explorer about coins for anyone who asks, so they need rate limiting. No independent security review.
