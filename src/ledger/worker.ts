@@ -112,9 +112,11 @@ export async function runWorker(o: WorkerOptions): Promise<void> {
       return 0;
     }),
     loop(async () => {
+      const began = Date.now();
       const result = await auditOnce({ store, chain, minConfirmations, depth: auditDepth });
       onEvent({ kind: 'audit', result });
-      return result.error !== undefined || result.unproven.length > 0 ? auditRetryMs : auditMs;
+      // Rest at least as long as the audit took. A voucher that stays frozen must not keep the explorer busy.
+      return Math.max(result.error !== undefined || result.unproven.length > 0 ? auditRetryMs : auditMs, Date.now() - began);
     }),
   ];
   try { await Promise.all(loops); } finally { await Promise.allSettled(loops); signal.removeEventListener('abort', halt); }

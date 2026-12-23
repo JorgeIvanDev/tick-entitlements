@@ -101,6 +101,13 @@ test('it stops when told to, and a database failure ends it with an error instea
   await beside(w, { store: second }, async ({ events, done }) => { await until('it is running', () => events.length > 0); second.close(); await assert.rejects(done, /not open|closed/i); });
 });
 
+test('a voucher that stays frozen does not keep the explorer busy: audits rest as long as they run', async (t) => {
+  const w = world(t), v = await w.issued(1); w.chain.reorgTip(); const began = [], ended = [];
+  const chain = { broadcast: () => {}, evidence: async () => { await pause(40); ended.push(Date.now()); return null; }, headers: { headerAt: () => null, tipHeight: () => { began.push(Date.now()); return 5; } } };
+  await beside(w, { chain, auditRetryMs: 1 }, () => until('three audits have run', () => ended.length >= 3));
+  assert.equal(w.store.voucher(v.id).frozen, 1); for (const i of [1, 2]) assert.ok(began[i] - ended[i - 1] >= 35, `rested ${began[i] - ended[i - 1]} ms after ${ended[i - 1] - began[i - 1]} ms`);
+});
+
 test('a failure in one loop stops both', async (t) => {
   const w = world(t); let audits = 0;
   const done = runWorker({ store: w.store, chain: w.chain, worker: 'one', signal: new AbortController().signal, idleMs: 2, auditMs: 2, onEvent: (e) => { if (e.kind === 'audit' && ++audits === 2) throw Error('the log is full'); } });

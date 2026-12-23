@@ -35,7 +35,7 @@ src/chain/      @bsv/sdk 4.0.1: tx builders, SDK CryptoPort, testnet client, dem
 src/cli/        keys.ts (offline key generation), lifecycle.ts (testnet run + evidence)
 web/, api/      mobile demo (in-browser keys, offline self-test) + testnet-only relay
 test/core/      48 tests with real signed transactions (run anywhere)
-test/ledger/    65 ledger tests, including separate-process, SIGKILL and reorganization tests
+test/ledger/    66 ledger tests, including separate-process, SIGKILL and reorganization tests
 test/chain/     SDK interop + client tests (need the real SDK; run in CI)
 legacy/v0.1/    original model, its 19 tests, and the 11 audit probes
 ```
