@@ -71,3 +71,8 @@ test('revoked merchant key stops new activity; a cancelled reservation frees the
   const { operation: o2 } = w.store.reserveTransfer(v.owner, 'k2', q); w.store.setMerchantKeyStatus(pub(w.k.cafe), 'revoked'); assert.throws(() => w.submit(o2, w.mkTransfer(v, w.k.bob)), /no longer honoured/); assert.equal(w.store.merchantOf(pub(w.k.cafe)), undefined);
 });
 test('an explorer outage during a proof audit is an error, not a reorg: nothing is frozen', async (t) => { const w = world(t), v = await w.issued(1), tipHeight = () => w.chain.headers.tipHeight(); await assert.rejects(w.store.auditProofs({ headerAt() { throw Error('offline'); }, tipHeight }, 1), /offline/); await assert.rejects(w.store.auditProofs({ headerAt: w.chain.headers.headerAt, tipHeight() { throw Error('offline'); } }, 1), /offline/); assert.equal(w.store.voucher(v.id).frozen, 0); });
+test('one unreadable block does not hide a reorg elsewhere: the audit checks the rest, freezes only what is disproved, then rejects as incomplete', async (t) => {
+  const w = world(t), v = [await w.issued(1), await w.issued(2), await w.issued(3)], height = v.map((x) => JSON.parse(w.store.db.prepare('SELECT evidence e FROM operations WHERE voucher_id=?').get(x.id).e).height), frozen = () => v.map((x) => w.store.voucher(x.id).frozen), tipHeight = () => w.chain.headers.tipHeight();
+  await assert.rejects(w.store.auditProofs({ tipHeight, headerAt: (h) => { if (h === height[1]) throw Error('offline'); return h === height[2] ? null : w.chain.headers.headerAt(h); } }, 1), /incomplete: 1 of 3 .*offline/); assert.deepEqual(frozen(), [0, 0, 1]);
+  assert.deepEqual(await w.store.auditProofs(w.chain.headers, 1), []); assert.deepEqual(frozen(), [0, 0, 0]);
+});

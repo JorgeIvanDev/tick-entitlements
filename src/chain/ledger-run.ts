@@ -26,6 +26,8 @@ export const LEDGER_MIN_FUNDING = 6_000;
 const CENTS = 2500;
 const MERCHANT = 'cafe-tick';
 const AUDIENCE = 'tick-ledger-run';
+/** This run has one worker. Its lease must outlast every explorer retry (politeFetch), or a finished check is thrown away. */
+const LEASE_MS = 15 * 60_000;
 
 export interface LedgerStep { readonly step: string; readonly expected: 'accept' | 'refuse'; readonly passed: boolean; readonly note: string; readonly txid?: string }
 export interface LedgerTx { readonly what: string; readonly txid: string; readonly blockHash?: string; readonly height?: number }
@@ -79,14 +81,15 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     return post(`/v1/${action}`, JSON.stringify({ intent: i, signatures: Object.fromEntries(signers.map((k) => [bytesToHex(k.publicKey), signIntent(i, k.privateKeyBytes)])) }));
   };
   const submit = (id: string, tx: Transaction, split: Transaction) => post('/v1/submit', JSON.stringify({ operationId: id, rawTx: bytesToHex(raw(tx)), sources: [bytesToHex(raw(split))] }));
+  const work = () => workOnce({ store, chain, worker: 'ledger-run', ttlMs: LEASE_MS, minConfirmations, retryMs: o.pollMs });
   /** Drive the worker until this operation is final. Only a verified block proof can end the wait. */
   const settle = async (what: string, id: string, txid: string): Promise<void> => {
     const began = Date.now(), until = Math.min(began + o.settleTimeoutMs, deadline);
     let last = '';
     for (;;) {
-      const r = await workOnce({ store, chain, worker: 'ledger-run', minConfirmations, retryMs: o.pollMs });
+      const r = await work();
       const op = store.operation(id)!;
-      const line = `${what}: ${op.state}${r?.error ? ` (${r.error})` : ''}`;
+      const line = `${what}: ${op.state}${r?.error ? ` (${r.error})` : r?.state === 'fenced' ? ' (lease lost, trying again)' : ''}`;
       if (line !== last) log(last = line);
       if (op.state === 'confirmed') {
         const e = JSON.parse(op.evidence!) as { blockHash: string; height: number };
@@ -156,7 +159,7 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     must('submit transfer', s2.status === 202, `HTTP ${s2.status} ${s2.body.error ?? ''}`.trim(), moved.id('hex'));
     // Send alice's transfer first, then eve's theft of the same output straight to the network, so
     // that the attack cannot delay the real transfer.
-    await workOnce({ store, chain, worker: 'ledger-run', minConfirmations, retryMs: o.pollMs });
+    await work();
     const net = await client.broadcast(theft);
     log(`eve broadcasts a theft directly; first reply: ${net.status} ${net.detail}`);
     await settle('transfer alice -> bob', r2.body.operation.id, moved.id('hex'));
