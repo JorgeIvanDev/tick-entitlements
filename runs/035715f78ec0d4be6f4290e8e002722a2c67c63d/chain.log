@@ -1,0 +1,35 @@
+
+> tick-entitlements@0.3.0 test:chain
+> node --no-warnings --test test/chain/*.test.mjs
+
+TAP version 13
+# Subtest: demo passes every step when the network reports SEEN_MULTIPLE_NODES
+ok 1 - demo passes every step when the network reports SEEN_MULTIPLE_NODES
+  ---
+  duration_ms: 386.858323
+  type: 'test'
+  ...
+# Subtest: demo passes every step when the network reports SEEN_ON_NETWORK
+ok 2 - demo passes every step when the network reports SEEN_ON_NETWORK
+  ---
+  duration_ms: 344.383865
+  type: 'test'
+  ...
+# Subtest: demo: queued is not accepted, so a transaction nobody accepts fails its step
+ok 3 - demo: queued is not accepted, so a transaction nobody accepts fails its step
+  ---
+  duration_ms: 236.289303
+  type: 'test'
+  ...
+# Subtest: demo: an attack passes only when it is refused, not when it is merely undecided
+ok 4 - demo: an attack passes only when it is refused, not when it is merely undecided
+  ---
+  duration_ms: 894.566274
+  type: 'test'
+  ...
+# Subtest: demo: an overloaded broadcaster gets the same bytes again
+ok 5 - demo: an overloaded broadcaster gets the same bytes again
+  ---
+  duration_ms: 32.979926
+  type: 'test'
+  ...
