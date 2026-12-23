@@ -4,7 +4,8 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 import { sdkCrypto } from '../../dist/chain/sdk-crypto.js'; import { TestnetKey, buildIssueTx, buildTransferTx, txView, verifyScriptsLocally } from '../../dist/chain/sdk.js'; import * as T from '../../dist/phones/till.js'; import { FakeNet, P } from '../phones/net.mjs';
 
 const crypto = sdkCrypto, fast = { pollMs: 1, waitMs: 200 };
-function sdkAgrees(built) { const hex = T.extendedHex(built), tx = Transaction.fromHexEF(hex); assert.equal(tx.id('hex'), built.tx.txid); assert.equal(tx.toHexEF(), hex); assert.equal(tx.toHex(), P.bytesToHex(built.tx.raw)); assert.ok(verifyScriptsLocally(tx), 'the SDK interpreter rejects a script'); return tx; }
+function same(what, mine, theirs) { let i = 0; while (i < mine.length && mine[i] === theirs[i]) i++; assert.ok(mine === theirs, `${what} differs at byte ${i >> 1} of ${mine.length / 2}: mine ${mine.slice(Math.max(0, i - 24), i + 48)}, SDK ${theirs.slice(Math.max(0, i - 24), i + 48)}`); }
+function sdkAgrees(built) { const hex = T.extendedHex(built), tx = Transaction.fromHexEF(hex); same('transaction', P.bytesToHex(built.tx.raw), tx.toHex()); same('Extended Format', hex, tx.toHexEF()); assert.equal(tx.id('hex'), built.tx.txid); assert.ok(verifyScriptsLocally(tx), 'the SDK interpreter rejects a script'); return tx; }
 test('the SDK accepts the voucher the shop issues and the redemption both phones sign', async () => {
   const net = new FakeNet(), shop = TestnetKey.generate(), customer = TestnetKey.generate(); net.fund(shop.pubKeyHash);
   const issue = T.issueVoucher({ crypto, shop, coin: T.pickCoin(await net.utxos(shop.address), new Set()), customer: customer.publicKey, cents: 2500, parts: 4 }); sdkAgrees(issue); assert.equal((await T.deliver(net, issue.tx.txid, T.extendedHex(issue), fast)).verdict, 'accepted');
