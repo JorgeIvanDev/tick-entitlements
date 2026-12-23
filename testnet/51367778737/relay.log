@@ -1,0 +1,4 @@
+PASS the first Tick voucher is recognised as accepted: 1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220 MINED
+INFO first reply: {"ok":false,"status":"HTTP_400","detail":"Transaction unlocking scripts are invalid","txid":"749f2b6bf451093301aebda77d9622098afb166d5cc7f96a26c9487192f3a768"}
+INFO last status: {"txStatus":"HTTP_400"}
+PASS a transaction signed with the wrong key is refused: 749f2b6bf451093301aebda77d9622098afb166d5cc7f96a26c9487192f3a768 HTTP_400
