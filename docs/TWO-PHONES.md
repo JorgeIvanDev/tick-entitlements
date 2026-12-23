@@ -30,5 +30,5 @@ A photo of a customer's code is useless without their key. A signed transaction 
 
 ## Tests
 - `test/phones/`: both phones with real signatures on a stand-in network that checks scripts, fees and double spends. Includes forged, copied and raised vouchers, forged requests, double use, lost replies, spam and an explorer that lies.
-- `scripts/two-phones.mjs`: the real pages in Chrome as two phones with separate storage, passing each code as a link. Also checks that other tabs do not overwrite each other and that no private key appears in any request.
+- `scripts/two-phones.mjs`: the real pages in Chrome as two phones with separate storage, passing each code as a link. Also checks that other tabs do not overwrite each other, that no private key appears in any request, that nothing is loaded from another server, and that a page which cannot start says so.
 - The QR generator was compared bit by bit with OpenCV's for all 40 sizes. No code has been scanned with a real phone by the developer yet.

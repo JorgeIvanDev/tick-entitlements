@@ -11,6 +11,10 @@ mainnet endpoints. Private keys never enter git, chat or workflow logs: they liv
 3. Within 3 hours, send at least 10,000 testnet satoshis to it in ONE payment (https://bsvfaucet.com/, sign-in required; 20,000 is comfortable).
 4. The run continues by itself: issue, transfer and redeem, two transactions that pay no fee and have to be released, and requests that must be refused. It needs at least 5 blocks. Testnet blocks have been about 17 minutes apart, so expect an hour and a half to two hours. Evidence goes to the `ci-logs` branch under `testnet/<run id>/`.
 
+Testnet does replace blocks now and then. The run waits until the ledger has proven the affected transactions in their new block, and records where they moved.
+
+To recheck recorded runs later, without coins or keys: `npm run verify:evidence`, or the workflow in mode `probe`.
+
 The keys exist only on that runner and are deleted with it. Leftover test coins are lost. The payment event is a test event: no money moves.
 
 ## Older in-memory demonstration

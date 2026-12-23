@@ -2,10 +2,11 @@
 //  - copies the compiled browser-safe modules (dist/protocol, qr, phones, chain without the server ledger) to web/lib
 //  - generates fixtures.json with the dependency-free core signer (node:crypto),
 //    which the in-browser self-test cross-checks against @bsv/sdk
-//  - writes build.json, the import map (pinned @bsv/sdk + SRI when reachable) and a CSP
+//  - copies the pinned @bsv/sdk to web/lib, so that the pages load nothing from another server
+//  - writes build.json, the import map and a CSP
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -41,27 +42,30 @@ const fixtures = {
 };
 writeFileSync(join(lib, 'fixtures.json'), JSON.stringify(fixtures, null, 1));
 
-// --- pinned SDK for the browser
-let sdkVersion = '4.0.1';
-try {
-  sdkVersion = JSON.parse(readFileSync(join(root, 'node_modules/@bsv/sdk/package.json'), 'utf8')).version;
-} catch {
-  /* offline build: keep the pinned version from package.json */
+// --- the SDK for the browser, served from this site: the package that package-lock.json pins, in the
+// single file it ships. No other server is involved when a page opens.
+const sdk = join(root, 'node_modules/@bsv/sdk'), hasSdk = existsSync(join(sdk, 'dist/umd/bundle.js'));
+const sdkVersion = JSON.parse(readFileSync(join(root, hasSdk ? 'node_modules/@bsv/sdk/package.json' : 'package.json'), 'utf8'));
+const version = hasSdk ? sdkVersion.version : sdkVersion.dependencies['@bsv/sdk'].replace(/^\D*/, '');
+const sdkPath = `lib/sdk-${version}`, sdkOut = join(web, sdkPath);
+mkdirSync(sdkOut, { recursive: true });
+if (!hasSdk && (process.env.CI || process.env.VERCEL)) throw new Error('@bsv/sdk is not installed; refusing to build pages that cannot start');
+const wanted = new Set();
+for (const file of readdirSync(web, { recursive: true, encoding: 'utf8' })) {
+  if (!file.endsWith('.js')) continue;
+  for (const [, names] of readFileSync(join(web, file), 'utf8').matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]@bsv\/sdk['"]/g)) for (const n of names.split(',')) if (n.trim()) wanted.add(n.trim().split(/\s+as\s+/)[0]);
 }
-const sdkUrl = `https://cdn.jsdelivr.net/npm/@bsv/sdk@${sdkVersion}/+esm`;
-let integrity;
-try {
-  const r = await fetch(sdkUrl, { signal: AbortSignal.timeout(15_000) });
-  if (r.ok) integrity = `sha384-${createHash('sha384').update(Buffer.from(await r.arrayBuffer())).digest('base64')}`;
-} catch {
-  /* no network at build time: import map without SRI */
+if (hasSdk) {
+  cpSync(join(sdk, 'dist/umd/bundle.js'), join(sdkOut, 'bundle.js'));
+  for (const f of ['LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'LICENSES']) if (existsSync(join(sdk, f))) cpSync(join(sdk, f), join(sdkOut, f), { recursive: true });
+  writeFileSync(join(sdkOut, 'index.js'), `// Generated. Hands @bsv/sdk ${version}, which the page loads as bundle.js, to the modules that import it.\nconst sdk = globalThis.bsv;\nif (!sdk) throw new Error('@bsv/sdk did not load');\nexport const { ${[...wanted].sort().join(', ')} } = sdk;\n`);
 }
 
-const importMap = JSON.stringify({ imports: { '@bsv/sdk': sdkUrl }, ...(integrity ? { integrity: { [sdkUrl]: integrity } } : {}) });
+const importMap = JSON.stringify({ imports: { '@bsv/sdk': `./${sdkPath}/index.js` } });
 const importMapHash = `sha256-${createHash('sha256').update(importMap).digest('base64')}`;
 const csp = [
   "default-src 'self'",
-  `script-src 'self' '${importMapHash}' https://cdn.jsdelivr.net`,
+  `script-src 'self' '${importMapHash}'`,
   "connect-src 'self'",
   "img-src 'self' data:",
   "style-src 'self'",
@@ -80,13 +84,13 @@ function commit() {
   }
 }
 
-const build = { commit: commit(), sdkVersion, sdkUrl, sri: Boolean(integrity), builtAt: new Date().toISOString() };
+const build = { commit: commit(), sdkVersion: version, builtAt: new Date().toISOString() };
 writeFileSync(join(lib, 'build.json'), JSON.stringify(build, null, 1));
 
 for (const page of ['index', 'shop', 'wallet']) {
   const html = readFileSync(join(web, `${page}.template.html`), 'utf8')
     .replace('<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${csp}">`)
-    .replace('<!--IMPORTMAP-->', `<script type="importmap">${importMap}</script>`);
+    .replace('<!--IMPORTMAP-->', `<script src="./boot.js"></script>\n  <script type="importmap">${importMap}</script>\n  <script defer src="./${sdkPath}/bundle.js"></script>`);
   writeFileSync(join(web, `${page}.html`), html);
 }
-console.log(`web build: commit ${build.commit.slice(0, 12)}, @bsv/sdk ${sdkVersion}, SRI ${build.sri ? 'yes' : 'no'}`);
+console.log(`web build: commit ${build.commit.slice(0, 12)}, @bsv/sdk ${version} ${hasSdk ? 'included' : 'NOT INCLUDED (not installed), so the pages cannot start'}`);

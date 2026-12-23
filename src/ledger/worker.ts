@@ -68,15 +68,19 @@ export async function auditOnce(o: { store: Store; chain: ChainPort; minConfirma
   try { await store.auditProofs(chain.headers, minConfirmations, depth); } catch (e) { error = (e as Error).message; }
   for (const op of store.unproven()) {
     try {
-      const raw = Uint8Array.from(op.candidate!), releases = store.releasesOf(op), settledBy = store.settledBy(op);
-      const seen = await chain.evidence(raw, releases.map((r) => r.raw));
+      const settledBy = store.settledBy(op), original = { txid: op.txid!, raw: Uint8Array.from(op.candidate!), sources: store.sourcesOf(op) };
+      const rivals = [original, ...store.releasesOf(op)];
+      // Ask about the very transaction that settled this operation. Others can spend the same coins: once a
+      // transfer is released, the voucher's next transfer does. Such a one must neither be taken for the
+      // release nor hide that nodes dropped it.
+      const asked = rivals.find((r) => r.txid === settledBy) ?? original;
+      const seen = await chain.evidence(asked.raw, rivals.filter((r) => r !== asked).map((r) => r.raw));
       // Anything but the transaction that settled this operation before means that another one took its
-      // place. The voucher stays frozen for a person to resolve.
-      const proof = op.state === 'confirmed' ? seen?.proof : seen?.conflict && txidOf(seen.conflict.rawTx, nodeCrypto.sha256) === settledBy ? seen.conflict.proof : undefined;
+      // place. That is for a person to resolve.
+      const proof = asked.txid === settledBy ? seen?.proof : seen?.conflict && txidOf(seen.conflict.rawTx, nodeCrypto.sha256) === settledBy ? seen.conflict.proof : undefined;
       if (proof) { await store.renewProof(op.id, proof, chain.headers, minConfirmations); renewed.push(op.id); }
       // Nodes normally keep a transaction whose block is undone, but they may drop it. Send the same bytes again.
-      const lost = seen ? undefined : op.state === 'confirmed' ? { raw, sources: store.sourcesOf(op) } : releases.find((r) => r.txid === settledBy);
-      if (lost) try { await chain.broadcast(lost.raw, lost.sources); } catch { /* proves nothing; the next audit looks again */ }
+      else if (!seen && asked.txid === settledBy) try { await chain.broadcast(asked.raw, asked.sources); } catch { /* proves nothing; the next audit looks again */ }
     } catch (e) { error ??= (e as Error).message; }
   }
   return { renewed, unproven: store.unproven().map((op) => op.id), ...(error === undefined ? {} : { error }) };

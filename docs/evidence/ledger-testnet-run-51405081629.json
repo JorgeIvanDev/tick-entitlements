@@ -1,0 +1,366 @@
+{
+  "kind": "tick-entitlements durable ledger run",
+  "network": "testnet",
+  "startedAt": "2026-12-23T18:20:01.135Z",
+  "finishedAt": "2026-12-23T19:51:32.871Z",
+  "allPassed": false,
+  "steps": [
+    {
+      "step": "funding",
+      "expected": "accept",
+      "passed": true,
+      "note": "12000 testnet satoshis received",
+      "txid": "f353866b941c11c5e62f522c00db4be252ba7205a8d5e6758a43893aaf8c0af4"
+    },
+    {
+      "step": "split funding",
+      "expected": "accept",
+      "passed": true,
+      "note": "ACCEPTED broadcast successful",
+      "txid": "d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30"
+    },
+    {
+      "step": "forged payment event",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 401"
+    },
+    {
+      "step": "signed TEST payment event",
+      "expected": "accept",
+      "passed": true,
+      "note": "recorded (no real payment)"
+    },
+    {
+      "step": "reserve issue",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "same payment used twice",
+      "expected": "refuse",
+      "passed": true,
+      "note": "returned the first reservation; no second voucher"
+    },
+    {
+      "step": "spend a coin that is not in a block yet",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 the coin from d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30 needs 1 confirmation first"
+    },
+    {
+      "step": "split funding in a block",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776492 (0000000014618b4dc2d845b1b85671886a1d62417049cc1ac27ed5127ef0876b)",
+      "txid": "d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30"
+    },
+    {
+      "step": "submit issue",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552"
+    },
+    {
+      "step": "signed TEST payment event",
+      "expected": "accept",
+      "passed": true,
+      "note": "recorded (no real payment)"
+    },
+    {
+      "step": "reserve second voucher without a fee",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "submit second voucher without a fee",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "54f27cc1d834882d95e2de27bce6d3b823d5cacf833933adad79181f56315caf"
+    },
+    {
+      "step": "the second voucher is stuck",
+      "expected": "accept",
+      "passed": true,
+      "note": "sent without a fee; first reply: 400 {\"detail\":\"Transaction fee is too low\",\"error\":\"transaction failed validation\",\"reason\":\"TX_INVALID (31): GoBDK fail to ValidateTransaction -\\u003e TX_POLICY (39): transaction fee is too low -\\u003e TX_POLICY (39): insufficient-fee\",\"status\":465,\"title\":\"Fee too low\",\"txid\":\"54f27cc1d834882d95e2; status now: REJECTED",
+      "txid": "54f27cc1d834882d95e2de27bce6d3b823d5cacf833933adad79181f56315caf"
+    },
+    {
+      "step": "submit release for the second voucher",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202 still locked until a block proves which one won",
+      "txid": "7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0"
+    },
+    {
+      "step": "reissue before the release is in a block",
+      "expected": "refuse",
+      "passed": true,
+      "note": "returned the stuck reservation; no second voucher"
+    },
+    {
+      "step": "issue $25.00 voucher to alice",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776494 (000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1)",
+      "txid": "bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552"
+    },
+    {
+      "step": "release of the second voucher",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776494 (000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1)",
+      "txid": "7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0"
+    },
+    {
+      "step": "reserve reissue for the same payment",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "submit reissue for the same payment",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32"
+    },
+    {
+      "step": "reissue has a new voucher id",
+      "expected": "accept",
+      "passed": true,
+      "note": "34cf4c2b58742bdbdadc4c9f7ce350a7"
+    },
+    {
+      "step": "eve asks for alice's voucher",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 unauthorized owner"
+    },
+    {
+      "step": "reserve transfer without a fee",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "submit transfer without a fee",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "e446940153a77c8f709c8630112f763bc7016d5571550d27b2e378bf9d350fad"
+    },
+    {
+      "step": "alice's transfer is stuck",
+      "expected": "accept",
+      "passed": true,
+      "note": "sent without a fee; first reply: 400 {\"detail\":\"Transaction fee is too low\",\"error\":\"transaction failed validation\",\"reason\":\"TX_INVALID (31): GoBDK fail to ValidateTransaction -\\u003e TX_POLICY (39): transaction fee is too low -\\u003e TX_POLICY (39): insufficient-fee\",\"status\":465,\"title\":\"Fee too low\",\"txid\":\"e446940153a77c8f709c; status now: REJECTED",
+      "txid": "e446940153a77c8f709c8630112f763bc7016d5571550d27b2e378bf9d350fad"
+    },
+    {
+      "step": "submit release for alice's transfer",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202 still locked until a block proves which one won",
+      "txid": "4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef"
+    },
+    {
+      "step": "use the voucher before the release is in a block",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 voucher has an operation in flight"
+    },
+    {
+      "step": "release of alice's transfer",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776495 (00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923)",
+      "txid": "4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef"
+    },
+    {
+      "step": "reissue $25.00 voucher to alice",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776495 (00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923)",
+      "txid": "772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32"
+    },
+    {
+      "step": "the released voucher is still alice's and usable",
+      "expected": "accept",
+      "passed": true,
+      "note": "unchanged"
+    },
+    {
+      "step": "reserve transfer",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "eve submits a theft for alice's transfer",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 input 0 signature is invalid"
+    },
+    {
+      "step": "submit transfer",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce"
+    },
+    {
+      "step": "transfer alice -> bob",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776496 (00000000677e2958b74d661dcdfa8fa8d5ee6139cd1d383fba67a583c5b72ed6)",
+      "txid": "05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce"
+    },
+    {
+      "step": "eve broadcasts a theft directly",
+      "expected": "refuse",
+      "passed": true,
+      "note": "never mined: alice's transfer spent the same output. First reply: refused (400); later: REJECTED",
+      "txid": "dddd4a77f0c516b9608530e1eb6b7beafa57e3e480fdf1251f9956765cb62c4d"
+    },
+    {
+      "step": "alice spends the voucher again",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 stale or inactive voucher"
+    },
+    {
+      "step": "merchant redeems without bob",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 401 missing signer"
+    },
+    {
+      "step": "reserve redemption",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "submit redemption",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f"
+    },
+    {
+      "step": "reopen the ledger",
+      "expected": "accept",
+      "passed": true,
+      "note": "the submitted redemption survived"
+    },
+    {
+      "step": "redeem at the merchant",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776497 (000000000049561dae93f41adce78b896d65850e668dcca7c9c64617d29af49e)",
+      "txid": "5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f"
+    },
+    {
+      "step": "second redemption",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 stale or inactive voucher"
+    },
+    {
+      "step": "all block proofs re-verified",
+      "expected": "accept",
+      "passed": false,
+      "note": "2 invalid"
+    },
+    {
+      "step": "independent replay from the explorer",
+      "expected": "accept",
+      "passed": true,
+      "note": "first voucher redeemed, reissued voucher active; the ledger and the chain both say 2500 cents outstanding"
+    }
+  ],
+  "transactions": [
+    {
+      "what": "split funding in a block",
+      "txid": "d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30",
+      "blockHash": "0000000014618b4dc2d845b1b85671886a1d62417049cc1ac27ed5127ef0876b",
+      "height": 1776492
+    },
+    {
+      "what": "issue $25.00 voucher to alice",
+      "txid": "bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552",
+      "blockHash": "000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1",
+      "height": 1776494
+    },
+    {
+      "what": "release of the second voucher",
+      "txid": "7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0",
+      "blockHash": "000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1",
+      "height": 1776494
+    },
+    {
+      "what": "release of alice's transfer",
+      "txid": "4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef",
+      "blockHash": "00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923",
+      "height": 1776495
+    },
+    {
+      "what": "reissue $25.00 voucher to alice",
+      "txid": "772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32",
+      "blockHash": "00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923",
+      "height": 1776495
+    },
+    {
+      "what": "transfer alice -> bob",
+      "txid": "05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce",
+      "blockHash": "00000000677e2958b74d661dcdfa8fa8d5ee6139cd1d383fba67a583c5b72ed6",
+      "height": 1776496
+    },
+    {
+      "what": "redeem at the merchant",
+      "txid": "5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f",
+      "blockHash": "000000000049561dae93f41adce78b896d65850e668dcca7c9c64617d29af49e",
+      "height": 1776497
+    }
+  ],
+  "voucher": {
+    "id": "16e6d48f722195f051e95ecdee5f4841",
+    "merchant": "cafe-tick",
+    "cents": 2500,
+    "currency": "USD",
+    "terms_hash": "2e99996e796bf52c4697e2a8760bd82011bbc3cc4e566f7b6c816f56995aa22e",
+    "owner": "03cf0c4d6d699e74d08794c1a52873e968278ae840780cb0439c4078d872691ef4",
+    "outpoint": "05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce:0",
+    "status": "redeemed",
+    "revision": 2,
+    "frozen": 1,
+    "payment_identity": "15dba690318541b4bc1fcbc939b8c68154993d9c25488a68bd7feac5c25c5e1a"
+  },
+  "roles": {
+    "merchant": {
+      "address": "mmDPfPFELGg86GAF74FSV6RZfgq88Qka71",
+      "publicKey": "0369c755386266acf042f901c9b1a0749db68d724ce44e012da542918051510512"
+    },
+    "sponsor": {
+      "address": "n2DRxBQ13NAdS4BYcAAez9Y3mHVgoHS99H",
+      "publicKey": "03f8cbafc8a9aba1482e73f049e54db19ee4e85baa5ddb7ef24774582c71c052c8"
+    },
+    "alice": {
+      "address": "mmxcHcGPg93o7pm19yLEHsDpv8k1jdf36K",
+      "publicKey": "03e99234040448c851e57ba949d9e253ffba84644164eccb3a2ea66816c941fa33"
+    },
+    "bob": {
+      "address": "n4cMdTo1qsVNjQocwa23p2sNVCXKQBwxty",
+      "publicKey": "03cf0c4d6d699e74d08794c1a52873e968278ae840780cb0439c4078d872691ef4"
+    },
+    "eve": {
+      "address": "miXXghKWRokSayjNWoxSicN3vQdsfyPEQm",
+      "publicKey": "03106d6be7ebcee2209c103d0d6934f4955f098dd157ca5a06dbf9ad22d2614809"
+    }
+  }
+}

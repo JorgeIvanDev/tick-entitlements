@@ -61,8 +61,10 @@ export class SimChain {
   /** Nodes drop a transaction that is not in a block, as they may after a reorganization. */
   forget(txid) { this.#tx(() => { if (this.db.prepare('DELETE FROM txs WHERE txid=? AND height IS NULL').run(txid).changes) this.db.prepare('DELETE FROM spends WHERE txid=?').run(txid); }); }
   #proof(txid) { const r = this.db.prepare('SELECT * FROM txs WHERE txid=? AND height IS NOT NULL').get(txid); return r && { raw: Uint8Array.from(r.raw), proof: { height: r.height, index: r.idx, nodes: JSON.parse(r.nodes) } }; }
-  evidence(raw) {
+  // Same order as the testnet connector: the transaction itself, the rivals it was told about, then whatever spent its inputs.
+  evidence(raw, rivals = []) {
     const tx = parse(raw), own = this.#proof(tx.txid); if (own) return { proof: own.proof };
+    for (const r of rivals) { const rival = this.#proof(parse(r).txid); if (rival) return { conflict: { rawTx: rival.raw, proof: rival.proof } }; }
     for (const i of tx.inputs) {
       const s = this.db.prepare('SELECT txid FROM spends WHERE outpoint=?').get(P.outpointKey(i.prevout)), other = s && s.txid !== tx.txid && this.#proof(s.txid);
       if (other) return { conflict: { rawTx: other.raw, proof: other.proof } };

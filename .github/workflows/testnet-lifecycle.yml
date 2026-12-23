@@ -71,6 +71,7 @@ jobs:
           mkdir -p evidence
           TICK_NETWORK=test node --no-warnings dist/cli/probe.js 2>&1 | tee evidence/probe.log
           node --no-warnings scripts/probe-relay.mjs 2>&1 | tee evidence/relay.log
+          npm run --silent verify:evidence 2>&1 | tee evidence/verify.log
           TICK_NETWORK=test node --no-warnings dist/cli/ledger-replay.js 2>&1 | tee evidence/replay.log
           npm run build:web && LIVE_RELAY=1 node scripts/smoke-web.mjs 2>&1 | tee evidence/demo.log
       - name: Status

@@ -4,7 +4,7 @@ Reusable voucher infrastructure for Tick Enterprises on BSV. A **TICK1 voucher**
 
 > **Testnet only.** There is no mainnet code path. Coins and vouchers in this project have no value. Not a payment product. No merchant pilot until legal, payment, security and recovery review (see `legacy/v0.1/README.md`, "Commercial guardrails", which still apply unchanged).
 >
-> **Live:** on 2026-12-23 the first Tick voucher was issued, transferred and redeemed on BSV testnet. Transactions and limits: [docs/EVIDENCE.md](docs/EVIDENCE.md). Demo: https://tick-entitlements.vercel.app. A shop and a customer can also use their own phones: [docs/TWO-PHONES.md](docs/TWO-PHONES.md).
+> **Live:** on 2026-12-23 the first Tick voucher was issued, transferred and redeemed on BSV testnet. A second run rescued two stuck transactions. Transactions, limits and one failed step: [docs/EVIDENCE.md](docs/EVIDENCE.md). Demo: https://tick-entitlements.vercel.app. A shop and a customer can also use their own phones: [docs/TWO-PHONES.md](docs/TWO-PHONES.md).
 
 ## What changed from v0.1
 
@@ -37,7 +37,7 @@ src/phones/     the shop phone and the customer phone: codes, vouchers, approval
 src/qr/         QR code generator without dependencies
 web/, api/      mobile demo, shop page, wallet page (in-browser keys, offline self-test) + testnet-only relay
 test/core/      48 tests with real signed transactions (run anywhere)
-test/ledger/    111 ledger tests, including separate-process, SIGKILL, reorganization and stuck-transaction tests
+test/ledger/    114 ledger tests, including separate-process, SIGKILL, reorganization and stuck-transaction tests
 test/phones/    19 tests of the two phones, including attacks, on a stand-in network that checks scripts
 test/chain/     SDK interop + client tests, including what the phones build (need the real SDK; run in CI)
 legacy/v0.1/    original model, its 19 tests, and the 11 audit probes
@@ -79,6 +79,6 @@ The same flow runs in the browser demo (`web/`), with keys generated and kept in
 
 - Private keys never leave the machine that generated them, are never printed, and are never committed. CI fails if key-shaped strings or mainnet endpoints appear in shipped code.
 - The SDK's default fee model, broadcaster and chain tracker point at mainnet services; v0.2 never uses them (see SDK-REVIEW.md).
-- The demo relay accepts only allowlisted testnet paths, and the page's CSP restricts the browser to its own origin.
+- The demo relay accepts only allowlisted testnet paths, and the pages load nothing from any other server. `@bsv/sdk` is the file from the pinned npm package, copied to `web/lib` by the build; the CSP allows scripts and requests only on the site's own origin.
 - The durable store and its limits are described in [docs/LEDGER.md](docs/LEDGER.md).
 - Not yet built: a BRC-100 wallet adapter and an overlay host. See SDK-REVIEW.md.
