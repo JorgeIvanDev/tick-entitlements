@@ -8,8 +8,8 @@ import { TestnetKey, buildSplitTx } from '../chain/sdk.js';
 import { TestnetClient } from '../chain/testnet.js';
 import { bytesToHex, hexToBytes } from '../protocol/bytes.js';
 import { nodeCrypto } from '../crypto/node.js';
-import { TESTNET_ENDPOINTS, assertTestnet, assertTestnetEndpoint } from '../protocol/network.js';
-import { buildP2PKH } from '../protocol/script.js';
+import { TESTNET_ENDPOINTS, assertTestnet, assertTestnetEndpoint, encodeTestnetAddress } from '../protocol/network.js';
+import { buildP2PKH, parseP2PKH } from '../protocol/script.js';
 import { finalizeTx, parseTx } from '../protocol/tx.js';
 import { verifyInclusion } from '../ledger/proof.js';
 
@@ -28,10 +28,10 @@ const check = async (name: string, fn: () => Promise<string>): Promise<void> => 
 };
 const tip = await chain.headers.tipHeight();
 console.log(`testnet tip ${tip}`);
-let txid = '', height = tip - 6;
+let txid = '', height = tip - 6, block: string[] = [];
 for (; height > tip - 30 && !txid; height--) {
-  const list = ((await json(`block/height/${height}`)).body as { tx?: string[] }).tx ?? [];
-  if (list.length > 1) { txid = list[1]!; break; }
+  block = ((await json(`block/height/${height}`)).body as { tx?: string[] }).tx ?? [];
+  if (block.length > 1) { txid = block[1]!; break; }
 }
 const raw = hexToBytes(await client.rawTx(txid)), tx = parseTx(raw, nodeCrypto.sha256), prev = tx.inputs[0]!.prevout;
 await check('connector evidence for a real mined transaction verifies', async () => {
@@ -50,12 +50,30 @@ await check('a transaction whose input was spent by another is reported as a con
   if (s.txid !== txid) throw new Error('wrong spender');
   return `${prev.txid}:${prev.vout} was spent by ${s.txid}`;
 });
+// A ledger run finds its faucet payment by listing an address's coins, so check that on a coin known to exist.
+await check('an unspent coin is listed at its address', async () => {
+  for (const id of block.slice(1, 9)) {
+    for (const [vout, out] of parseTx(hexToBytes(await client.rawTx(id)), nodeCrypto.sha256).outputs.entries()) {
+      const owner = parseP2PKH(out.lockingScript);
+      if (!owner || (await json(`tx/${id}/${vout}/spent`)).status !== 404) continue;
+      const address = encodeTestnetAddress(owner, nodeCrypto.sha256), coins = await client.utxos(address);
+      if (coins.some((c) => c.txid === id && c.vout === vout && c.satoshis === Number(out.satoshis))) return `${id}:${vout} at ${address}, one of ${coins.length}`;
+      if (coins.length < 1000) throw new Error(`${id}:${vout} is unspent but missing from ${address}`); // busier addresses are paged
+    }
+  }
+  throw new Error('no unspent coin in the sampled block; run the probe again');
+});
 console.log('unknown tx:', JSON.stringify(await json(`tx/hash/${'ab'.repeat(32)}`)), '| broadcaster status:', JSON.stringify(await client.broadcastStatus(txid)).slice(0, 300));
 // Does the broadcaster read our transaction format? This one spends an output that does not exist, so
 // it can never be mined and moves nothing. A useful answer complains about the input, not the format.
 const nobody = TestnetKey.generate();
 const madeUp = finalizeTx({ version: 1, lockTime: 0, inputs: [{ prevout: { txid: bytesToHex(nodeCrypto.randomBytes(32)), vout: 0 }, unlockingScript: Uint8Array.of(0x51), sequence: 0xffffffff }], outputs: [{ satoshis: 9_000n, lockingScript: buildP2PKH(nobody.pubKeyHash) }] }, nodeCrypto.sha256);
 const spend = await buildSplitTx({ payer: nobody, source: { sourceTransaction: Transaction.fromHex(bytesToHex(madeUp.raw)), vout: 0 }, recipients: [nobody], satoshisEach: 1_000 });
+await check('an output the explorer has never seen is neither a conflict nor an outage', async () => {
+  const { status } = await json(`tx/${madeUp.txid}/0/spent`);
+  if (await chain.evidence(hexToBytes(spend.toHex()))) throw new Error('unexpected evidence');
+  return `HTTP ${status}; the ledger would send its transaction again`;
+});
 const reply = await client.broadcast(spend);
 console.log('INFO broadcaster reply to an unfundable transaction:', JSON.stringify(reply));
 await new Promise((r) => setTimeout(r, 15_000));
