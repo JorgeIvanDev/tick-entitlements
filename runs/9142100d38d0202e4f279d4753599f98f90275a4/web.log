@@ -1,0 +1,5 @@
+
+> tick-entitlements@0.3.0 build:web
+> node scripts/build-web.mjs
+
+web build: commit 9142100d38d0, @bsv/sdk 4.0.1 included

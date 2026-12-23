@@ -1,0 +1,21 @@
+PASS the shop loads its till
+PASS the customer opens a wallet from the shop's code
+PASS the shop gives a $10 voucher
+PASS it appears on the customer's phone by itself
+PASS the shop recognises its own voucher and asks for approval
+PASS nothing is paid until the customer approves
+PASS the customer approves and the shop's own phone shows it paid
+PASS the same voucher code shown again is refused
+PASS the same request opened again does nothing
+PASS the wallet remembers after a reload
+PASS the till shows nothing outstanding
+PASS vouchers given in other tabs are not forgotten or overwritten
+PASS both arrive on the customer's phone
+PASS a stranger who scans the request cannot approve it
+PASS a damaged code is refused
+PASS no private key in any of 386 requests
+PASS the pages load nothing from any other server
+PASS a page that cannot load everything says so
+PASS and "Try again" works once the connection is back
+PASS a page that starts late after all removes the message by itself
+two phones in Chrome: 20 checks passed, page errors: 0
