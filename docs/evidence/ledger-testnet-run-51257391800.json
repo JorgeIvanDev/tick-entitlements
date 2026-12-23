@@ -1,0 +1,215 @@
+{
+  "kind": "tick-entitlements durable ledger run",
+  "network": "testnet",
+  "startedAt": "2026-12-23T05:34:17.949Z",
+  "finishedAt": "2026-12-23T06:33:27.685Z",
+  "allPassed": true,
+  "steps": [
+    {
+      "step": "funding",
+      "expected": "accept",
+      "passed": true,
+      "note": "20000 testnet satoshis received",
+      "txid": "03459a669ad327a12caae8454450d182e69e0c30cc97c528c21441797f87a9b3"
+    },
+    {
+      "step": "split funding",
+      "expected": "accept",
+      "passed": true,
+      "note": "ACCEPTED broadcast successful",
+      "txid": "78ed7b7c0e5b334c6021da4adf349059af5a2f5d0a56fb5e5d640a87d31057bb"
+    },
+    {
+      "step": "forged payment event",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 401"
+    },
+    {
+      "step": "signed TEST payment event",
+      "expected": "accept",
+      "passed": true,
+      "note": "recorded (no real payment)"
+    },
+    {
+      "step": "reserve issue",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "same payment used twice",
+      "expected": "refuse",
+      "passed": true,
+      "note": "returned the first reservation; no second voucher"
+    },
+    {
+      "step": "submit issue",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220"
+    },
+    {
+      "step": "issue $25.00 voucher to alice",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776442 (000000004e0b13bcd235c28bb5416563cadca152e3fb5ab0fb2407a7172f9ad9)",
+      "txid": "1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220"
+    },
+    {
+      "step": "eve asks for alice's voucher",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 unauthorized owner"
+    },
+    {
+      "step": "reserve transfer",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "eve submits a theft for alice's transfer",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 input 0 signature is invalid"
+    },
+    {
+      "step": "submit transfer",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907"
+    },
+    {
+      "step": "transfer alice -> bob",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776443 (00000000747b77c707c8201426a2195fa6991a4e4004eeb340f63714876d8ae3)",
+      "txid": "d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907"
+    },
+    {
+      "step": "eve broadcasts a theft directly",
+      "expected": "refuse",
+      "passed": true,
+      "note": "never mined: alice's transfer spent the same output. First reply: refused (400); later: REJECTED",
+      "txid": "506d5e99aca753f768aad5c72b760589faa998127141a9abe64ede20472bbe9f"
+    },
+    {
+      "step": "alice spends the voucher again",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 stale or inactive voucher"
+    },
+    {
+      "step": "merchant redeems without bob",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 401 missing signer"
+    },
+    {
+      "step": "reserve redemption",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202"
+    },
+    {
+      "step": "submit redemption",
+      "expected": "accept",
+      "passed": true,
+      "note": "HTTP 202",
+      "txid": "dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754"
+    },
+    {
+      "step": "reopen the ledger",
+      "expected": "accept",
+      "passed": true,
+      "note": "the submitted redemption survived"
+    },
+    {
+      "step": "redeem at the merchant",
+      "expected": "accept",
+      "passed": true,
+      "note": "verified in block 1776444 (000000001919e162b5340bdaf08adc3d6a5835468cb8bf2ffa559323b58a6790)",
+      "txid": "dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754"
+    },
+    {
+      "step": "second redemption",
+      "expected": "refuse",
+      "passed": true,
+      "note": "HTTP 409 stale or inactive voucher"
+    },
+    {
+      "step": "all block proofs re-verified",
+      "expected": "accept",
+      "passed": true,
+      "note": "0 invalid"
+    },
+    {
+      "step": "independent replay from the explorer",
+      "expected": "accept",
+      "passed": true,
+      "note": "replay: redeemed; ledger: redeemed; outstanding: 0 cents"
+    }
+  ],
+  "transactions": [
+    {
+      "what": "split funding",
+      "txid": "78ed7b7c0e5b334c6021da4adf349059af5a2f5d0a56fb5e5d640a87d31057bb"
+    },
+    {
+      "what": "issue $25.00 voucher to alice",
+      "txid": "1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220",
+      "blockHash": "000000004e0b13bcd235c28bb5416563cadca152e3fb5ab0fb2407a7172f9ad9",
+      "height": 1776442
+    },
+    {
+      "what": "transfer alice -> bob",
+      "txid": "d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907",
+      "blockHash": "00000000747b77c707c8201426a2195fa6991a4e4004eeb340f63714876d8ae3",
+      "height": 1776443
+    },
+    {
+      "what": "redeem at the merchant",
+      "txid": "dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754",
+      "blockHash": "000000001919e162b5340bdaf08adc3d6a5835468cb8bf2ffa559323b58a6790",
+      "height": 1776444
+    }
+  ],
+  "voucher": {
+    "id": "35af03af293eaabcf1bf933eba324dba",
+    "merchant": "cafe-tick",
+    "cents": 2500,
+    "currency": "USD",
+    "terms_hash": "2e99996e796bf52c4697e2a8760bd82011bbc3cc4e566f7b6c816f56995aa22e",
+    "owner": "02f36fd4f6679d90ef7263809b4bb73dea3bcaa752dd4c149faf47245fb262925e",
+    "outpoint": "d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907:0",
+    "status": "redeemed",
+    "revision": 2,
+    "frozen": 0,
+    "payment_identity": "15dba690318541b4bc1fcbc939b8c68154993d9c25488a68bd7feac5c25c5e1a"
+  },
+  "roles": {
+    "merchant": {
+      "address": "mj4wMaKXy2nZkeyqkJKhhL4wFvaMstR5Jv",
+      "publicKey": "0350dec211aea772bdb38867a7a74f0c2223c8bd68af194ba1715bf556b793b159"
+    },
+    "sponsor": {
+      "address": "mpBRFQTx6M7vxPcctSefPBh1qusFzJXdrC",
+      "publicKey": "031e911855fe82fd88bb9a0509141318fbde96382b92bdf88c39babaf60c8c7fa8"
+    },
+    "alice": {
+      "address": "mkt24fyLn7HzUY5ZeefMKhbsopTxiRbAHG",
+      "publicKey": "030b5275a9c60096a6675dd837fb4f49a5f5adfb66d436e344bd78481de034d69c"
+    },
+    "bob": {
+      "address": "n1RMFa3iss3aNxVFN9LVTTUiuSGwTeWRMQ",
+      "publicKey": "02f36fd4f6679d90ef7263809b4bb73dea3bcaa752dd4c149faf47245fb262925e"
+    },
+    "eve": {
+      "address": "mpfRN7YmCLHHn3hz16YGW9EwszYhCp6UN9",
+      "publicKey": "0260ce64ea17302cf35682388c5d281e57f9312c66c92d4ed0418b9a159dad9f91"
+    }
+  }
+}

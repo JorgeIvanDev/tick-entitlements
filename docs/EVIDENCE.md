@@ -2,6 +2,24 @@
 
 Only things that were actually executed are recorded here. Anything not yet run is listed under **Pending**, together with what blocks it. No blockchain result is claimed without a txid that resolves on test.whatsonchain.com.
 
+## Live on BSV testnet (23 Dec 2026)
+
+[Run 51257391800](https://github.com/JorgeIvanDev/tick-entitlements/actions/runs/51257391800), commit `c94e77d`. One voucher went through the signed HTTP API and the durable ledger. All 23 steps passed: 15 that had to succeed and 8 attacks or repeats that had to be refused.
+
+| Step | Transaction | Block | Mined (UTC) |
+|---|---|---|---|
+| Funding split | [`78ed7b7c0e5b334c6021da4adf349059af5a2f5d0a56fb5e5d640a87d31057bb`](https://test.whatsonchain.com/tx/78ed7b7c0e5b334c6021da4adf349059af5a2f5d0a56fb5e5d640a87d31057bb) | 1776442 | 05:52:54 |
+| Issue to Alice | [`1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220`](https://test.whatsonchain.com/tx/1842d8bdcb4ee0fd552c77d876257a2570496d3bd6157adb01c7fecd8f005220) | 1776442 | 05:52:54 |
+| Transfer to Bob | [`d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907`](https://test.whatsonchain.com/tx/d82b95965444801e28c7da4bfd6be97a755b0ec980e0aee93e8dcaa786700907) | 1776443 | 06:12:55 |
+| Redeem at the merchant | [`dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754`](https://test.whatsonchain.com/tx/dab4b5bf17eaed2735c945985ac4ac21533852b7f601b4ee74f7985e71fac754) | 1776444 | 06:32:56 |
+
+Refused by the live network: a theft signed with the wrong key, `506d5e99aca753f768aad5c72b760589faa998127141a9abe64ede20472bbe9f` ("Transaction unlocking scripts are invalid", then `REJECTED`).
+
+- The run's own record: [`evidence/ledger-testnet-run-51257391800.json`](evidence/ledger-testnet-run-51257391800.json).
+- Raw transactions, block headers and merkle proofs, collected separately afterwards: [`evidence/live-lifecycle-2026-12-23.json`](evidence/live-lifecycle-2026-12-23.json). `test/ledger/live-lifecycle.test.mjs` re-verifies them on every CI run, without network access.
+
+**What this does not show.** The $25.00 is a test value; the payment was a signed test event and no money moved. All five roles were keys on one runner, not separate people. Each step waited for one confirmation. The ledger was closed and reopened during the run, but not killed; forced kills are tested only on the simulated chain. It is one run.
+
 ## Commits
 
 | Commit | Content |
@@ -24,19 +42,17 @@ Full log: [`evidence/offline-test-run-2026-12-18.txt`](evidence/offline-test-run
 | Mutation check | 10 deliberate breakages of security checks (owner signature, successor equality, anchor spent, anchor ownership, merchant signature, conflict detection, low-S, presentation expiry, payment-merchant binding, registry honours) were each caught by at least one failing test |
 | Source guard | no mainnet endpoints or key material in shipped code |
 
-## Pending (blocked; not claimed)
+## Pending (not claimed)
 
-| Item | Blocker | Unblocked by |
-|---|---|---|
-| GitHub repo, push, CI run | No repository-creation tool is available to Claude | User creates `JorgeIvanDev/tick-entitlements`. Claude then attaches it and pushes this history; CI runs on push. |
-| Real-SDK typecheck and `test/chain` (SDK interop, both directions) | This workspace cannot reach npm | First CI run, or the Vercel Sandbox |
-| `package-lock.json` | Needs one networked install | Sandbox or CI, then commit it |
-| Isolated Vercel preview | The Vercel connector returned **403 Forbidden** on project creation (`POST /v11/projects` and implicit creation via `POST /v13/deployments`) | User creates/imports a Vercel project named `tick-entitlements` (Git-linked to the repo, which also gives automatic previews) |
-| Vercel Sandbox (approved by the user) | API requires a `projectId`; the only existing project is Dexter's and is off-limits | Same Vercel project as above |
-| Testnet txids (issue, transfer, redeem; rejected attack attempts) | Needs testnet coins and a network-capable runner | Fund the merchant address below, then run in the sandbox, CI, or the browser preview |
-| Screenshots | Needs the preview | Vercel project |
+| Item | State |
+|---|---|
+| "Run full demonstration" on the live demo page | Not run live yet. The page loads, reads testnet and passes its self-test at https://tick-entitlements.vercel.app. The button needs its own testnet coins. |
+| BRC-100 wallet, overlay host | Not built |
+| Merchant pilot, real payments | Not started. See the guardrails in `legacy/v0.1/README.md`. |
 
-## Testnet roles (public data only)
+Done since this log began: the GitHub repository and CI, the `package-lock.json`, the real-SDK tests, the Vercel project, and the testnet transactions above.
+
+## Testnet roles of the older in-memory demonstration (public data only)
 
 Keys were generated offline with node:crypto into a git-ignored, mode-600 file. They are not in this repository.
 
