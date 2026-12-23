@@ -64,6 +64,9 @@ jobs:
       - name: Build demo
         run: set -o pipefail; npm run build:web 2>&1 | tee ci-out/web.log
 
+      - name: Open the demo in Chrome at phone size and run its self-test
+        run: set -o pipefail; node scripts/smoke-web.mjs 2>&1 | tee ci-out/demo.log
+
       - name: Guards (no mainnet endpoints, no key material)
         run: set -o pipefail; node scripts/check-guards.mjs 2>&1 | tee ci-out/guards.log
 

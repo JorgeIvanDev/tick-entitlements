@@ -1,21 +1,22 @@
 name: Testnet lifecycle (manual)
 
-# Manual only. Two modes:
-#   status: print the five testnet addresses and the merchant balance (no keys printed).
-#   run:    issue -> transfer -> redeem plus the attack attempts on BSV TESTNET.
-# Needs the repository secret TICK_TESTNET_KEYS = contents of .secrets/testnet-keys.json,
-# generated on a trusted machine with `npm run build:local && npm run testnet:keys`
-# (or `npm install && npm run build && npm run testnet:keys`). The secret is read only
-# by the "test" job; the publishing job has no access to it. Never put mainnet keys here.
+# Manual only, BSV TESTNET only.
+#   ledger: issue, transfer and redeem through the durable ledger. Creates throwaway keys on the
+#           runner, prints an address, waits for faucet coins, then runs. Needs NO secret. The keys
+#           are deleted with the runner and never uploaded; leftover test coins are lost.
+#   probe:  read-only check of the live testnet services and the browser demo's relay. No keys.
+#   status: addresses and balance for the TICK_TESTNET_KEYS secret (docs/TESTNET-RUNBOOK.md).
+#   run:    the older in-memory demonstration with that secret.
+# Never put mainnet keys here.
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'status = addresses and balance only; run = full testnet lifecycle'
+        description: 'ledger = full run, no secret needed; probe = read-only check'
         type: choice
-        options: [status, run]
-        default: status
+        options: [ledger, probe, status, run]
+        default: ledger
 
 permissions:
   contents: read
@@ -23,7 +24,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,11 +33,40 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - name: Write testnet keys from secret
+        if: inputs.mode == 'status' || inputs.mode == 'run'
         env:
           TICK_TESTNET_KEYS: ${{ secrets.TICK_TESTNET_KEYS }}
         run: |
           if [ -z "$TICK_TESTNET_KEYS" ]; then echo "::error::Add the TICK_TESTNET_KEYS repository secret"; exit 1; fi
           umask 077 && mkdir -p .secrets && printf '%s' "$TICK_TESTNET_KEYS" > .secrets/testnet-keys.json
+      - name: Create throwaway testnet keys
+        if: inputs.mode == 'ledger'
+        env:
+          TICK_KEY_FILE: ${{ runner.temp }}/keys/testnet-keys.json
+        run: |
+          mkdir -p evidence funding
+          TICK_NETWORK=test node dist/cli/keys.js | tee funding/addresses.txt
+          echo "::notice title=Fund this testnet address::$(awk '$1=="merchant"{print $2}' funding/addresses.txt)"
+      - name: Publish the address to fund (public data only)
+        if: inputs.mode == 'ledger'
+        uses: actions/upload-artifact@v4
+        with:
+          name: funding-address
+          path: funding/addresses.txt
+      - name: Durable ledger lifecycle
+        if: inputs.mode == 'ledger'
+        env:
+          TICK_KEY_FILE: ${{ runner.temp }}/keys/testnet-keys.json
+          TICK_FUNDING_MINUTES: '180'
+          TICK_SETTLE_MINUTES: '50'
+        run: set -o pipefail && TICK_NETWORK=test node --no-warnings dist/cli/ledger-lifecycle.js 2>&1 | tee evidence/ledger-run.log
+      - name: Probe live testnet services
+        if: inputs.mode == 'probe'
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          TICK_NETWORK=test node --no-warnings dist/cli/probe.js 2>&1 | tee evidence/probe.log
+          npm run build:web && LIVE_RELAY=1 node scripts/smoke-web.mjs 2>&1 | tee evidence/demo.log
       - name: Status
         if: inputs.mode == 'status'
         run: mkdir -p evidence && TICK_NETWORK=test node dist/cli/status.js 2>&1 | tee evidence/status.log
@@ -45,7 +75,7 @@ jobs:
         run: mkdir -p evidence && set -o pipefail && TICK_NETWORK=test node dist/cli/lifecycle.js 2>&1 | tee evidence/lifecycle.log
       - name: Keep keys out of the artifact
         if: always()
-        run: rm -rf .secrets
+        run: rm -rf .secrets "$RUNNER_TEMP/keys"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

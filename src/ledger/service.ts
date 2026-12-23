@@ -10,11 +10,24 @@ import type { Operation, Reservation, Store } from './store.js';
 
 const MAX_BODY = 512 * 1024;
 class HttpError extends Error { constructor(readonly status: number, m: string) { super(m); } }
-async function readBody(req: IncomingMessage): Promise<string> {
-  const parts: Buffer[] = [];
-  let n = 0;
-  for await (const c of req as AsyncIterable<Buffer>) { n += c.length; if (n > MAX_BODY) throw new HttpError(413, 'body too large'); parts.push(c); }
-  return Buffer.concat(parts).toString('utf8');
+/**
+ * An oversized body is read to its end (up to a hard limit) and discarded, so that the client gets
+ * the 413 answer. Abandoning the stream instead resets the connection and the answer is often lost.
+ */
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((ok, no) => {
+    const parts: Buffer[] = [];
+    let n = 0;
+    req.on('data', (c: Buffer) => {
+      n += c.length;
+      if (n <= MAX_BODY) parts.push(c);
+      else parts.length = 0;
+      if (n > 16 * MAX_BODY) req.destroy();
+    });
+    req.on('end', () => (n > MAX_BODY ? no(new HttpError(413, 'body too large')) : ok(Buffer.concat(parts).toString('utf8'))));
+    req.on('error', no);
+    req.on('close', () => no(new HttpError(400, 'request aborted')));
+  });
 }
 const hex = (v: unknown): Uint8Array => { if (typeof v !== 'string' || !/^(?:[0-9a-f]{2})+$/.test(v)) throw new Rejected('expected hex'); return hexToBytes(v); };
 const show = (o: Operation) => ({ id: o.id, kind: o.kind, voucherId: o.voucher_id, state: o.state, txid: o.txid });
