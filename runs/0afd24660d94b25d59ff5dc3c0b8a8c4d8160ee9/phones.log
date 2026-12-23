@@ -1,0 +1,122 @@
+
+> tick-entitlements@0.3.0 test:phones
+> node --no-warnings --test test/phones/*.test.mjs
+
+TAP version 13
+# Subtest: every size and level is exactly as verified
+ok 1 - every size and level is exactly as verified
+  ---
+  duration_ms: 2437.250035
+  type: 'test'
+  ...
+# Subtest: capacity: the known limits hold, and longer text is refused instead of cut off
+ok 2 - capacity: the known limits hold, and longer text is refused instead of cut off
+  ---
+  duration_ms: 2.490529
+  type: 'test'
+  ...
+# Subtest: the drawing covers exactly the dark modules, inside a border of four
+ok 3 - the drawing covers exactly the dark modules, inside a border of four
+  ---
+  duration_ms: 1.905008
+  type: 'test'
+  ...
+# Subtest: a voucher goes from the shop to the customer and back, and the shop sees it paid on its own phone
+ok 4 - a voucher goes from the shop to the customer and back, and the shop sees it paid on its own phone
+  ---
+  duration_ms: 47.452027
+  type: 'test'
+  ...
+# Subtest: the customer needs no coins: the shop pays both fees and gets its change back
+ok 5 - the customer needs no coins: the shop pays both fees and gets its change back
+  ---
+  duration_ms: 27.071222
+  type: 'test'
+  ...
+# Subtest: codes survive the trip and stay small enough to scan; damaged or foreign ones are refused
+ok 6 - codes survive the trip and stay small enough to scan; damaged or foreign ones are refused
+  ---
+  duration_ms: 15.12011
+  type: 'test'
+  ...
+# Subtest: two vouchers can wait for approval at once, each with its own coin
+ok 7 - two vouchers can wait for approval at once, each with its own coin
+  ---
+  duration_ms: 37.762881
+  type: 'test'
+  ...
+# Subtest: the shop refuses vouchers of another shop, made-up ones, and things that are not vouchers
+ok 8 - the shop refuses vouchers of another shop, made-up ones, and things that are not vouchers
+  ---
+  duration_ms: 16.011531
+  type: 'test'
+  ...
+# Subtest: the customer refuses to sign anything but a redemption of that voucher at the shop that issued it
+ok 9 - the customer refuses to sign anything but a redemption of that voucher at the shop that issued it
+  ---
+  duration_ms: 31.25477
+  type: 'test'
+  ...
+# Subtest: a voucher works once: after it is used, or moved away, the shop is told
+ok 10 - a voucher works once: after it is used, or moved away, the shop is told
+  ---
+  duration_ms: 72.26502
+  type: 'test'
+  ...
+# Subtest: the shop refuses a forged voucher that names it, a raised amount, and one voucher copied into two
+ok 11 - the shop refuses a forged voucher that names it, a raised amount, and one voucher copied into two
+  ---
+  duration_ms: 35.169823
+  type: 'test'
+  ...
+# Subtest: a voucher that changed hands 29 times is still followed back to its issue; one more is too many
+ok 12 - a voucher that changed hands 29 times is still followed back to its issue; one more is too many
+  ---
+  duration_ms: 545.356664
+  type: 'test'
+  ...
+# Subtest: an explorer that answers with a different transaction is caught
+ok 13 - an explorer that answers with a different transaction is caught
+  ---
+  duration_ms: 15.580818
+  type: 'test'
+  ...
+# Subtest: a voucher that belongs to someone else is not shown, even if the customer is notified of it
+ok 14 - a voucher that belongs to someone else is not shown, even if the customer is notified of it
+  ---
+  duration_ms: 10.573352
+  type: 'test'
+  ...
+# Subtest: a request the shop withdrew by using its coin elsewhere can no longer take the voucher
+ok 15 - a request the shop withdrew by using its coin elsewhere can no longer take the voucher
+  ---
+  duration_ms: 42.971042
+  type: 'test'
+  ...
+# Subtest: a lost reply or an outage never makes a second voucher: the same bytes are sent again
+ok 16 - a lost reply or an outage never makes a second voucher: the same bytes are sent again
+  ---
+  duration_ms: 33.743196
+  type: 'test'
+  ...
+# Subtest: spam sent to the customer is skipped, and an outage is an error rather than "no vouchers"
+ok 17 - spam sent to the customer is skipped, and an outage is an error rather than "no vouchers"
+  ---
+  duration_ms: 9.187671
+  type: 'test'
+  ...
+# Subtest: a shop without enough coins is told so before anything is signed
+ok 18 - a shop without enough coins is told so before anything is signed
+  ---
+  duration_ms: 4.755607
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2510.025544
