@@ -5,7 +5,7 @@
 import { spawn } from 'node:child_process'; import { createServer } from 'node:http'; import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { extname, join, normalize } from 'node:path';
 import { FakeNet, P, C } from '../test/phones/net.mjs'; import { isAllowedWocPath, isTxHex, isTxid } from '../api/_guard.js'; import { decodeCode } from '../dist/phones/links.js';
 const web = new URL('../web/', import.meta.url).pathname, types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), out = process.env.OUT ?? 'ci-out';
-const net = new FakeNet(), requests = []; let noSdk = false;
+const net = new FakeNet(), requests = []; let noSdk = false, slowSdk = false;
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), parts = []; for await (const c of req) parts.push(c); const body = Buffer.concat(parts).toString(); requests.push(`${req.url} ${decodeURIComponent(u.search)} ${body}`);
   const send = (status, b) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(typeof b === 'string' ? b : JSON.stringify(b)); };
@@ -17,7 +17,7 @@ const server = createServer(async (req, res) => {
     }
     if (u.pathname === '/api/broadcast') { const { rawTx } = JSON.parse(body); if (!isTxHex(rawTx)) return send(400, { error: 'bad' }); const r = await net.broadcastEf(rawTx); return send(r.ok ? 202 : 400, r.ok ? { txStatus: r.status } : { status: 465, detail: r.detail, txStatus: 'REJECTED' }); }
     if (u.pathname === '/api/tx-status') { const id = u.searchParams.get('txid'); return isTxid(id) ? send(200, await net.broadcastStatus(id)) : send(400, {}); }
-    const sdk = /^\/lib\/sdk-[^/]+\/(\w+)\.js$/.exec(u.pathname)?.[1]; if (sdk && noSdk) { res.writeHead(503); return res.end(); }
+    const sdk = /^\/lib\/sdk-[^/]+\/(\w+)\.js$/.exec(u.pathname)?.[1]; if (sdk && noSdk) { res.writeHead(503); return res.end(); } if (sdk === 'bundle' && slowSdk) await sleep(14_000);
     const b = sdk && process.env.SDK_FILE ? (sdk === 'index' ? readFileSync(process.env.SDK_FILE) : '') : readFileSync(join(web, normalize(u.pathname === '/' ? '/index.html' : u.pathname)));
     res.writeHead(200, { 'content-type': types[extname(u.pathname)] ?? 'application/octet-stream' }); res.end(b);
   } catch (e) { send(e.code === 'ENOENT' ? 404 : 502, { error: e.message }); }
@@ -65,5 +65,6 @@ try {
   const wifs = [await shop.js('JSON.parse(localStorage.getItem("tick-shop-v1")).key'), await customer.js('JSON.parse(localStorage.getItem("tick-wallet-v1")).key')], secrets = wifs.flatMap((w) => [w, P.bytesToHex(P.decodeTestnetWif(w, C.sha256))]), all = requests.join('\n'); ok(`no private key in any of ${requests.length} requests`, secrets.every((s) => s.length > 40 && !all.includes(s)));
   ok('the pages load nothing from any other server', elsewhere.size === 0);
   if (errors.length) throw Error(`page errors:\n${errors.join('\n')}`);
-  noSdk = true; await stranger.show(); await stranger.js(`location.href = ${JSON.stringify(`${base}/wallet.html`)}`); await stranger.until('the message', '!!document.getElementById("not-started")', 8000); await stranger.picture('could-not-start'); ok('a page that cannot load everything says so', /could not start/.test(await stranger.text())); noSdk = false; await stranger.press('#not-started button'); await stranger.link('My code'); ok('and "Try again" works once the connection is back'); console.log(`two phones in Chrome: ${done.length} checks passed, page errors: 0`); code = 0;
+  noSdk = true; await stranger.show(); await stranger.js(`location.href = ${JSON.stringify(`${base}/wallet.html`)}`); await stranger.until('the message', '!!document.getElementById("not-started")', 8000); await stranger.picture('could-not-start'); ok('a page that cannot load everything says so', /could not start/.test(await stranger.text())); noSdk = false; await stranger.press('#not-started button'); await stranger.link('My code'); ok('and "Try again" works once the connection is back');
+  slowSdk = true; await stranger.js(`location.href = ${JSON.stringify(`${base}/wallet.html?slow`)}`); await stranger.until('the message', '!!document.getElementById("not-started")', 14_000); await stranger.link('My code'); ok('a page that starts late after all removes the message by itself', !(await stranger.js('!!document.getElementById("not-started")'))); slowSdk = false; console.log(`two phones in Chrome: ${done.length} checks passed, page errors: 0`); code = 0;
 } catch (e) { console.error(`FAIL after "${done.at(-1) ?? 'start'}": ${e.message}`); } finally { chrome.kill(); server.close(); process.exit(code); }
