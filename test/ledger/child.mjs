@@ -1,5 +1,5 @@
 // Entry point for every independent test process.
-import { readFileSync } from 'node:fs'; import { Fenced, Rejected, Store, createService, workOnce } from '../../dist/ledger/index.js'; import { SimChain } from '../../sim/chain.mjs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { Fenced, Rejected, Store, createService, workOnce } from '../../dist/ledger/index.js'; import { SimChain } from '../../sim/chain.mjs';
 const mode = process.argv[2], a = JSON.parse(readFileSync(process.argv[3], 'utf8')), bytes = (h) => Uint8Array.from(Buffer.from(h, 'hex'));
 const now = () => Number(process.hrtime.bigint() / 1000n); // microseconds on the host-wide monotonic clock
 const say = (v) => process.stdout.write((typeof v === 'string' ? v : JSON.stringify(v)) + '\n'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,9 +17,12 @@ if (mode === 'requests') {
   say({ start, end: now(), pid: process.pid, results }); process.exit(0);
 }
 if (mode === 'worker') {
+  // With `meet`, a worker keeps its first job until that many workers hold one: they are then inside their jobs at the same time.
+  let met = false, waited = !a.meet; const holders = () => readdirSync(a.dir).filter((f) => f.startsWith('holds-')).length;
+  const hook = (name) => { die(name); if (name !== 'claimed' || waited) return; waited = true; writeFileSync(join(a.dir, `holds-${process.pid}`), ''); for (const until = Date.now() + 15_000; !(met = holders() >= a.meet) && Date.now() < until;) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2); };
   await barrier(); const start = now(); let done = 0, idle = 0;
-  while (idle < (a.idle ?? 20)) { const r = await workOnce({ store, chain, worker: `w${process.pid}`, ttlMs: a.ttlMs ?? 30_000, retryMs: 5, hook: die }); if (!r) { idle++; await sleep(10); continue; } idle = 0; if (r.state === 'confirmed') done++; }
-  say({ start, end: now(), pid: process.pid, done }); process.exit(0);
+  while (idle < (a.idle ?? 20)) { const r = await workOnce({ store, chain, worker: `w${process.pid}`, ttlMs: a.ttlMs ?? 30_000, retryMs: 5, hook }); if (!r) { idle++; await sleep(10); continue; } idle = 0; if (r.state === 'confirmed') done++; }
+  say({ start, end: now(), pid: process.pid, done, met }); process.exit(0);
 }
 if (mode === 'stall') { // claim, then wait: the parent suspends this process past its lease
   const op = store.claim(`stalled-${process.pid}`, a.ttlMs); await barrier();

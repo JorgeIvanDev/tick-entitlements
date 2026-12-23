@@ -270,11 +270,11 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
 
     // Independent check: fetch everything back and replay it with the SDK's script interpreter.
     // A block may have been replaced since its transactions settled. The ledger has to notice that, and find them again by itself.
-    const renewed = new Set<string>();
+    const renewed = new Set<string>(), limit = Math.min(Date.now() + o.settleTimeoutMs, deadline);
     let audit = await auditOnce({ store, chain, minConfirmations });
     for (;;) {
       for (const op of audit.renewed) renewed.add(op);
-      if ((!audit.error && audit.unproven.length === 0) || Date.now() > deadline) break;
+      if ((!audit.error && audit.unproven.length === 0) || Date.now() > limit) break;
       log(`audit: ${audit.unproven.length} without a valid block proof${audit.error ? `; ${audit.error}` : ''}; looking again`);
       await sleep();
       audit = await auditOnce({ store, chain, minConfirmations });

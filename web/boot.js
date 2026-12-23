@@ -10,7 +10,7 @@
     again.type = 'button'; again.className = 'primary'; again.textContent = 'Try again';
     again.addEventListener('click', () => location.reload());
     card.append(title, text, again);
-    main.prepend(card);
+    if (/^\s*Opening/.test(main.textContent)) main.replaceChildren(card); else main.prepend(card);
   };
   addEventListener('error', (e) => { if (e.target instanceof HTMLScriptElement) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', tell); else tell(); } }, true);
   setTimeout(tell, 12_000);
