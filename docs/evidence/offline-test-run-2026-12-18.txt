@@ -1,0 +1,183 @@
+TICK Entitlements v0.2 - offline test run
+code commit: 618499a3b3fe0290d89b9b967fdb0aed97c99f6e
+date (UTC): 2026-12-18T13:30:41Z
+node: v22.23.5; typescript: Version 6.0.3
+environment: no npm/registry access; @bsv/sdk not installed, so test/chain is NOT run here (CI runs it)
+
+== npm run build:local
+ok
+
+== legacy v0.1: 19 original tests + 11 audit probes
+# Subtest: AUDIT W1: authorization is a caller-supplied string, so any caller can act as any owner
+ok 1 - AUDIT W1: authorization is a caller-supplied string, so any caller can act as any owner
+# Subtest: AUDIT W2: outpoints are free-form strings never bound to a transaction
+ok 2 - AUDIT W2: outpoints are free-form strings never bound to a transaction
+# Subtest: AUDIT W3: one payment reference funds vouchers at two merchants
+ok 3 - AUDIT W3: one payment reference funds vouchers at two merchants
+# Subtest: AUDIT W4: caller-chosen voucher ids let one merchant squat another merchant's id
+ok 4 - AUDIT W4: caller-chosen voucher ids let one merchant squat another merchant's id
+# Subtest: AUDIT W5: a retried redemption after success is indistinguishable from a conflict
+ok 5 - AUDIT W5: a retried redemption after success is indistinguishable from a conflict
+# Subtest: AUDIT W6: transfer history is overwritten, so previous holders are unrecoverable
+ok 6 - AUDIT W6: transfer history is overwritten, so previous holders are unrecoverable
+# Subtest: AUDIT W7: replaying the issuance request reveals the current holder to the original payer
+ok 7 - AUDIT W7: replaying the issuance request reveals the current holder to the original payer
+# Subtest: AUDIT W8: rebuilding a failed issuance with a new outpoint is rejected as a replay mismatch
+ok 8 - AUDIT W8: rebuilding a failed issuance with a new outpoint is rejected as a replay mismatch
+# Subtest: AUDIT W9: no upper bound on denomination
+ok 9 - AUDIT W9: no upper bound on denomination
+# Subtest: AUDIT W10: identifiers have no length or character limits
+ok 10 - AUDIT W10: identifiers have no length or character limits
+# Subtest: AUDIT W11: redemption leaves no receipt; the redeemed state still carries the old outpoint
+ok 11 - AUDIT W11: redemption leaves no receipt; the redeemed state still carries the old outpoint
+# Subtest: issue and account in cents
+ok 12 - issue and account in cents
+# Subtest: unknown merchant cannot issue
+ok 13 - unknown merchant cannot issue
+# Subtest: other merchant cannot issue
+ok 14 - other merchant cannot issue
+# Subtest: invalid monetary values
+ok 15 - invalid monetary values
+# Subtest: invalid commitment
+ok 16 - invalid commitment
+# Subtest: duplicate payment is idempotent
+ok 17 - duplicate payment is idempotent
+# Subtest: mismatched replay rejected
+ok 18 - mismatched replay rejected
+# Subtest: duplicate voucher id rejected
+ok 19 - duplicate voucher id rejected
+# Subtest: duplicate outpoint rejected
+ok 20 - duplicate outpoint rejected
+# Subtest: transfer preserves terms and denomination
+ok 21 - transfer preserves terms and denomination
+# Subtest: wrong owner cannot transfer
+ok 22 - wrong owner cannot transfer
+# Subtest: old state cannot be spent after transfer
+ok 23 - old state cannot be spent after transfer
+# Subtest: cannot reuse historic outpoint
+ok 24 - cannot reuse historic outpoint
+# Subtest: redemption needs both parties
+ok 25 - redemption needs both parties
+# Subtest: redeem once then liability is zero
+ok 26 - redeem once then liability is zero
+# Subtest: after transfer only new owner redeems
+ok 27 - after transfer only new owner redeems
+# Subtest: returned state cannot be mutated
+ok 28 - returned state cannot be mutated
+# Subtest: merchant liabilities isolated
+ok 29 - merchant liabilities isolated
+# Subtest: replay after transfer returns current state without reissuing
+ok 30 - replay after transfer returns current state without reissuing
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113.155007
+
+== core: node --test test/core/*.test.mjs
+# Subtest: lifecycle: merchant issues, owner transfers, new owner redeems with merchant consent
+ok 1 - lifecycle: merchant issues, owner transfers, new owner redeems with merchant consent
+# Subtest: unauthorized transfer: a spend not signed by the current owner key is rejected outright
+ok 2 - unauthorized transfer: a spend not signed by the current owner key is rejected outright
+# Subtest: after a transfer the previous owner can no longer move the voucher
+ok 3 - after a transfer the previous owner can no longer move the voucher
+# Subtest: counterfeit: copying a real voucher's signed fields into another transaction is not a voucher
+ok 4 - counterfeit: copying a real voucher's signed fields into another transaction is not a voucher
+# Subtest: unregistered key cannot issue even with a perfectly formed, anchored voucher
+ok 5 - unregistered key cannot issue even with a perfectly formed, anchored voucher
+# Subtest: revoked merchant key: nothing honoured; retired key: only geneses confirmed before retirement
+ok 6 - revoked merchant key: nothing honoured; retired key: only geneses confirmed before retirement
+# Subtest: tampered fields under a valid signature are rejected at genesis
+ok 7 - tampered fields under a valid signature are rejected at genesis
+# Subtest: anchor must be a merchant P2PKH output, and its source must be supplied
+ok 8 - anchor must be a merchant P2PKH output, and its source must be supplied
+# Subtest: altered value on transfer: the chain accepts the spend but the voucher is burned, never revalued
+ok 9 - altered value on transfer: the chain accepts the spend but the voucher is burned, never revalued
+# Subtest: multiple successors: neither output becomes a voucher
+ok 10 - multiple successors: neither output becomes a voucher
+# Subtest: wrong carrier amount on a successor burns the voucher
+ok 11 - wrong carrier amount on a successor burns the voucher
+# Subtest: conflicting transactions: two valid spends of one state fail closed until one confirms; reorg reopens it
+ok 12 - conflicting transactions: two valid spends of one state fail closed until one confirms; reorg reopens it
+# Subtest: duplicate redemption: a second redemption of the same state cannot win once the first is confirmed
+ok 13 - duplicate redemption: a second redemption of the same state cannot win once the first is confirmed
+# Subtest: stale redemption: redeeming an outpoint that was already transferred loses to the confirmed transfer
+ok 14 - stale redemption: redeeming an outpoint that was already transferred loses to the confirmed transfer
+# Subtest: redemption requires an authorized merchant key and consent for this exact state
+ok 15 - redemption requires an authorized merchant key and consent for this exact state
+# Subtest: a second key of the same merchant (rotation / another terminal) may redeem
+ok 16 - a second key of the same merchant (rotation / another terminal) may redeem
+# Subtest: a redemption marker next to a successor is ambiguous and burns the voucher
+ok 17 - a redemption marker next to a successor is ambiguous and burns the voucher
+# Subtest: spending to nothing (owner burn) ends the merchant liability
+ok 18 - spending to nothing (owner burn) ends the merchant liability
+# Subtest: confirmed admission (after merkle proof) records full confirmation
+ok 19 - confirmed admission (after merkle proof) records full confirmation
+# Subtest: secp256k1 known vector: private key 1
+ok 20 - secp256k1 known vector: private key 1
+# Subtest: signatures are strict DER, low-S, and verify only for the right key and message
+ok 21 - signatures are strict DER, low-S, and verify only for the right key and message
+# Subtest: high-S (malleated) and non-strict DER signatures are rejected
+ok 22 - high-S (malleated) and non-strict DER signatures are rejected
+# Subtest: network guard: only the literal "test" network exists
+ok 23 - network guard: only the literal "test" network exists
+# Subtest: network guard: outbound endpoints are allowlisted and canonical
+ok 24 - network guard: outbound endpoints are allowlisted and canonical
+# Subtest: network guard: mainnet addresses and WIFs are refused on decode
+ok 25 - network guard: mainnet addresses and WIFs are refused on decode
+# Subtest: raw transaction parser: Bitcoin genesis coinbase vector
+ok 26 - raw transaction parser: Bitcoin genesis coinbase vector
+# Subtest: voucher locking script round-trips and rejects non-canonical or extended shapes
+ok 27 - voucher locking script round-trips and rejects non-canonical or extended shapes
+# Subtest: redemption marker round-trips exactly
+ok 28 - redemption marker round-trips exactly
+# Subtest: presentation: fresh challenge signed by the current owner key is accepted once
+ok 29 - presentation: fresh challenge signed by the current owner key is accepted once
+# Subtest: presentation: old screenshot (previous owner, previous outpoint) and expired or foreign challenges fail
+ok 30 - presentation: old screenshot (previous owner, previous outpoint) and expired or foreign challenges fail
+# Subtest: issuance (fixes W3): one payment cannot fund a voucher at another merchant
+ok 31 - issuance (fixes W3): one payment cannot fund a voucher at another merchant
+# Subtest: issuance (fixes W4/W7): ids are generated, replays return the original intent and reveal no holder
+ok 32 - issuance (fixes W4/W7): ids are generated, replays return the original intent and reveal no holder
+# Subtest: issuance (fixes W9): amount must match payment and respect caps
+ok 33 - issuance (fixes W9): amount must match payment and respect caps
+# Subtest: issuance (fixes W8): anchors are exclusive; a failed broadcast can be rebuilt on a new anchor
+ok 34 - issuance (fixes W8): anchors are exclusive; a failed broadcast can be rebuilt on a new anchor
+# Subtest: spend journal (fixes W5): retries return the same signed transaction; competing intents are refused
+ok 35 - spend journal (fixes W5): retries return the same signed transaction; competing intents are refused
+# Subtest: registry: only active keys may issue new vouchers
+ok 36 - registry: only active keys may issue new vouchers
+# Subtest: registry rejects malformed configuration
+ok 37 - registry rejects malformed configuration
+# Subtest: merchant signature over canonical fields verifies and fields round-trip
+ok 38 - merchant signature over canonical fields verifies and fields round-trip
+# Subtest: every signed field is covered: changing any of them breaks the signature
+ok 39 - every signed field is covered: changing any of them breaks the signature
+# Subtest: only the merchant key can sign for itself
+ok 40 - only the merchant key can sign for itself
+# Subtest: denomination: integer cents in 1..MAX_CENTS
+ok 41 - denomination: integer cents in 1..MAX_CENTS
+# Subtest: wrong network cannot be signed, and a mainnet field is refused on decode
+ok 42 - wrong network cannot be signed, and a mainnet field is refused on decode
+# Subtest: decode rejects wrong tags, sizes and currencies
+ok 43 - decode rejects wrong tags, sizes and currencies
+# Subtest: redemption consent is bound to one exact voucher state (outpoint)
+ok 44 - redemption consent is bound to one exact voucher state (outpoint)
+# Subtest: domain separation: an issuance signature is not a redemption or presentation signature
+ok 45 - domain separation: an issuance signature is not a redemption or presentation signature
+# Subtest: voucher ids are 128-bit random
+ok 46 - voucher ids are 128-bit random
+# tests 46
+# suites 0
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 510.269505
+
+== guards
+guards ok: 28 shipped files scanned, no mainnet endpoints, no key material tracked

@@ -1,0 +1,38 @@
+# Durable ledger
+
+`src/ledger/` stores TICK1 vouchers durably and drives their transactions safely. It joins the two earlier branches: TICK1 (`claude/tick1-v0.2`) and the durable store (`thermopylae/durable-ledger`).
+
+**No Tick transaction has been broadcast on any network.** The ledger has run only against `sim/`, a simulated chain.
+
+## Flow
+1. **Pay.** The payment provider's signed event records a payment.
+2. **Reserve.** A signed intent reserves the operation: issue (merchant), transfer (owner) or redeem (owner and merchant).
+3. **Sign.** The owner or merchant builds and signs the TICK1 transaction. **The server holds no private keys.**
+4. **Submit.** The server checks every input signature, value conservation and the TICK1 effect, then saves the exact bytes.
+5. **Settle.** A worker records intent, broadcasts those bytes, and settles only on a verified proof.
+
+States: `reserved -> prepared -> unknown -> confirmed | conflict`, or `reserved -> cancelled` for a transfer or redemption.
+
+## Which version of each overlap was kept
+| Concern | Kept | Why |
+|---|---|---|
+| Transaction parsing, scripts, voucher rules | TICK1 | One rule set for every verifier; the ledger adds duplicate-input and 64-byte checks |
+| Identity | Voucher keys | A holder is whoever can spend the voucher. The separate Ed25519 accounts are gone. |
+| Payment identity | Ledger: (provider, account, payment object) | TICK1's in-memory service keys by event id, and one payment can produce several events |
+| Retries and reservations | Ledger | Durable and safe across processes. `IssuanceService` and `SpendJournal` remain for the browser demo and tests; do not use them on a server. |
+| Merkle and header checks | Ledger | TICK1 had none |
+
+## What the tests show
+- `test/ledger/processes.test.mjs`: separate OS processes released from a barrier. Six tests assert that all processes overlapped. Cold open needs overlap in at least one of 10 rounds. The two-server test does not measure it.
+- `test/ledger/crash.test.mjs`: real `SIGKILL` at five worker points, inside the reservation and submission transactions, and at random across three workers; plus a process suspended past its lease. This shows recovery from process death, **not power loss**.
+- `test/chain/ledger-sdk.test.mjs`: transactions built and signed by the official SDK pass through the ledger on the simulated chain. The testnet connector is tested with injected responses, not the live service.
+
+## Known weaknesses
+1. **Not run on live testnet.** `src/cli/lifecycle.ts` still uses the in-memory index, not this ledger.
+2. **A valid transaction that never confirms** (fee too low, dropped) stays `unknown` and holds its voucher. There is no safe abandon path yet.
+3. **The testnet connector cannot detect conflicts,** so a double-spent operation also stays `unknown` there. The simulated chain does detect them.
+4. **The header source is trusted.** Work is checked per header, but not chain linkage or most cumulative work. Testnet allows minimum-difficulty blocks, so one header is weak evidence.
+5. **Reorgs only freeze vouchers,** and only when `auditProofs` runs. Nothing schedules it. A reissue after a proven conflict also assumes that conflict is never reorganized away.
+6. **SQLite means one host.** It cannot run on Vercel functions. Several hosts need Postgres or similar.
+7. **Refunds, chargebacks, partial redemption and lost holder keys are not handled.** A lost key means a lost voucher.
+8. No BRC-100 wallet adapter, admin authentication, rate limiting or TLS. `/v1/submit` verifies signatures for anyone who asks, so it needs rate limiting. No independent security review.

@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches-ignore: [ci-logs]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only by default. Only the log-publishing job below gets write access,
+# and only for pushes to this repository (never for pull requests from forks).
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck and tests (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies (locked)
+        run: |
+          mkdir -p ci-out
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund 2>&1 | tee ci-out/install.log
+          else
+            echo "::warning::package-lock.json is missing; installing the exact pins in package.json. Commit the generated lockfile."
+            npm install --no-audit --no-fund 2>&1 | tee ci-out/install.log
+            cp package-lock.json ci-out/package-lock.generated.json
+          fi
+
+      - name: Typecheck against real @bsv/sdk types and build
+        run: set -o pipefail; npm run build 2>&1 | tee ci-out/build.log
+
+      - name: v0.1 suite (19 original tests) and audit probes
+        run: set -o pipefail; npm run test:legacy 2>&1 | tee ci-out/legacy-v0.1.log
+
+      - name: v0.1.2 reference suite (imported unchanged)
+        run: set -o pipefail; npm run test:legacy-v012 2>&1 | tee ci-out/legacy-v0.1.2.log
+
+      - name: Protocol core tests
+        run: set -o pipefail; npm run test:core 2>&1 | tee ci-out/core.log
+
+      - name: Durable ledger tests (signed transactions, separate processes, SIGKILL)
+        run: set -o pipefail; npm run test:ledger 2>&1 | tee ci-out/ledger.log
+
+      - name: Repeat process and crash tests to surface races
+        run: |
+          set -o pipefail
+          for i in 1 2 3 4 5; do npm run test:processes 2>&1 | tee -a ci-out/ledger-repeat.log || exit 1; done
+
+      - name: SDK interop and testnet-client tests (offline, no keys)
+        run: set -o pipefail; npm run test:chain 2>&1 | tee ci-out/chain.log
+
+      - name: Build demo
+        run: set -o pipefail; npm run build:web 2>&1 | tee ci-out/web.log
+
+      - name: Guards (no mainnet endpoints, no key material)
+        run: set -o pipefail; node scripts/check-guards.mjs 2>&1 | tee ci-out/guards.log
+
+      - name: Save test output for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-out
+          path: ci-out/
+          if-no-files-found: ignore
+
+  publish-logs:
+    name: Publish test output to the ci-logs branch
+    needs: test
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-out
+          path: ci-out
+        continue-on-error: true
+      - name: "Commit logs (test output only, no keys exist in this workflow)"
+        env:
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref_name }}
+        run: |
+          set -e
+          git init -q publish && cd publish
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads origin ci-logs >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin ci-logs && git checkout -q -b ci-logs FETCH_HEAD
+          else
+            git checkout -q --orphan ci-logs
+          fi
+          mkdir -p "runs/${SHA}"
+          cp -r ../ci-out/. "runs/${SHA}/" 2>/dev/null || echo "no logs" > "runs/${SHA}/EMPTY"
+          echo "ref=${REF} sha=${SHA} run=${{ github.run_id }}" > "runs/${SHA}/META"
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "CI logs for ${SHA}"
+          git push -q origin ci-logs

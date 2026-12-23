@@ -1,0 +1,9 @@
+{
+  "//": "Offline build for environments without npm access. Uses preinstalled @types/node and treats @bsv/sdk as an untyped module. CI always builds with tsconfig.json and the real, locked @bsv/sdk types.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": ["/opt/npm-tools/node_modules/@types"],
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "types-local/**/*.d.ts"]
+}

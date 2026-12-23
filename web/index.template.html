@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--CSP-->
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f1d2b">
+  <title>TICK Entitlements · testnet demo</title>
+  <link rel="stylesheet" href="./styles.css">
+  <!--IMPORTMAP-->
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">✓</span>
+      <div>
+        <h1>TICK Entitlements</h1>
+        <p class="sub">v0.2 · merchant-signed vouchers on BSV</p>
+      </div>
+    </div>
+    <span class="net" title="This page refuses mainnet">TESTNET ONLY</span>
+  </header>
+
+  <main>
+    <section class="card warn-card">
+      <p><strong>Demonstration on BSV testnet.</strong> Coins and vouchers here have no value. Keys are generated in this browser and stored only in its local storage. Clearing site data destroys them.</p>
+      <p class="build" id="build"></p>
+    </section>
+
+    <section class="card" id="wallet">
+      <div class="card-head">
+        <h2>1 · Demo wallets</h2>
+        <button class="ghost" id="refresh">Refresh balance</button>
+      </div>
+      <div id="roles" class="roles"></div>
+      <div class="fund" id="fund"></div>
+    </section>
+
+    <section class="card" id="run">
+      <div class="card-head">
+        <h2>2 · Lifecycle on testnet</h2>
+      </div>
+      <p class="hint">Issue → transfer → redeem, with an unauthorized transfer, a double spend, a screenshot replay and a duplicate redemption. Each step is broadcast to the official BSV testnet broadcaster; rejections are expected where marked.</p>
+      <button class="primary" id="runAll" disabled>Run full demonstration</button>
+      <ol id="steps" class="steps"></ol>
+    </section>
+
+    <section class="card" id="lineage-card">
+      <div class="card-head">
+        <h2>3 · Voucher lineage</h2>
+        <button class="ghost" id="reverify" disabled>Re-verify from explorer</button>
+      </div>
+      <div id="lineage" class="lineage"><p class="muted">No voucher yet.</p></div>
+    </section>
+
+    <section class="card" id="selftest-card">
+      <div class="card-head">
+        <h2>Self-test (offline)</h2>
+        <button class="ghost" id="selftest">Run</button>
+      </div>
+      <p class="hint">Cross-checks this build's dependency-free core against the official @bsv/sdk running in your browser: signatures, sighash, txids, PushDrop decoding, and a full signed lifecycle with attacks. No network.</p>
+      <ul id="selftest-results" class="checks"></ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Evidence</h2>
+        <button class="ghost" id="download" disabled>Download JSON</button>
+      </div>
+      <p class="hint">Public keys, txids, broadcaster responses and verifier verdicts. Never includes private keys.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>TICK1 protocol · owner keys authorize, the verifier enforces · <a href="https://test.whatsonchain.com/" rel="noreferrer">test.whatsonchain.com</a></p>
+  </footer>
+</body>
+</html>

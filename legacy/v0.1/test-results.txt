@@ -1,0 +1,132 @@
+
+> tick-entitlements-prototype@0.1.0 test
+> npm run build && node --test test/*.test.mjs
+
+
+> tick-entitlements-prototype@0.1.0 build
+> tsc -p tsconfig.json
+
+TAP version 13
+# Subtest: issue and account in cents
+ok 1 - issue and account in cents
+  ---
+  duration_ms: 1.28997
+  type: 'test'
+  ...
+# Subtest: unknown merchant cannot issue
+ok 2 - unknown merchant cannot issue
+  ---
+  duration_ms: 0.807165
+  type: 'test'
+  ...
+# Subtest: other merchant cannot issue
+ok 3 - other merchant cannot issue
+  ---
+  duration_ms: 0.12118
+  type: 'test'
+  ...
+# Subtest: invalid monetary values
+ok 4 - invalid monetary values
+  ---
+  duration_ms: 0.221928
+  type: 'test'
+  ...
+# Subtest: invalid commitment
+ok 5 - invalid commitment
+  ---
+  duration_ms: 0.226966
+  type: 'test'
+  ...
+# Subtest: duplicate payment is idempotent
+ok 6 - duplicate payment is idempotent
+  ---
+  duration_ms: 0.131315
+  type: 'test'
+  ...
+# Subtest: mismatched replay rejected
+ok 7 - mismatched replay rejected
+  ---
+  duration_ms: 0.172846
+  type: 'test'
+  ...
+# Subtest: duplicate voucher id rejected
+ok 8 - duplicate voucher id rejected
+  ---
+  duration_ms: 0.123723
+  type: 'test'
+  ...
+# Subtest: duplicate outpoint rejected
+ok 9 - duplicate outpoint rejected
+  ---
+  duration_ms: 0.31063
+  type: 'test'
+  ...
+# Subtest: transfer preserves terms and denomination
+ok 10 - transfer preserves terms and denomination
+  ---
+  duration_ms: 0.368245
+  type: 'test'
+  ...
+# Subtest: wrong owner cannot transfer
+ok 11 - wrong owner cannot transfer
+  ---
+  duration_ms: 0.174578
+  type: 'test'
+  ...
+# Subtest: old state cannot be spent after transfer
+ok 12 - old state cannot be spent after transfer
+  ---
+  duration_ms: 0.212836
+  type: 'test'
+  ...
+# Subtest: cannot reuse historic outpoint
+ok 13 - cannot reuse historic outpoint
+  ---
+  duration_ms: 0.127269
+  type: 'test'
+  ...
+# Subtest: redemption needs both parties
+ok 14 - redemption needs both parties
+  ---
+  duration_ms: 0.147028
+  type: 'test'
+  ...
+# Subtest: redeem once then liability is zero
+ok 15 - redeem once then liability is zero
+  ---
+  duration_ms: 0.120308
+  type: 'test'
+  ...
+# Subtest: after transfer only new owner redeems
+ok 16 - after transfer only new owner redeems
+  ---
+  duration_ms: 0.103723
+  type: 'test'
+  ...
+# Subtest: returned state cannot be mutated
+ok 17 - returned state cannot be mutated
+  ---
+  duration_ms: 0.156432
+  type: 'test'
+  ...
+# Subtest: merchant liabilities isolated
+ok 18 - merchant liabilities isolated
+  ---
+  duration_ms: 0.739314
+  type: 'test'
+  ...
+# Subtest: replay after transfer returns current state without reissuing
+ok 19 - replay after transfer returns current state without reissuing
+  ---
+  duration_ms: 0.136462
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 65.482227

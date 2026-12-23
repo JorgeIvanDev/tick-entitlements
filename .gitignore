@@ -1,0 +1,12 @@
+node_modules/
+dist/
+legacy/v0.1/dist/
+web/lib/
+.secrets/
+*.wif
+.env
+.env.*
+evidence/private/
+.vercel/
+web/index.html
+.build-commit
