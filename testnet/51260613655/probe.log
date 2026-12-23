@@ -1,0 +1,7 @@
+testnet tip 1776442
+PASS connector evidence for a real mined transaction verifies: eb64e9532317fa65fd8adb3aa8a0dee841b32db6108a2f3a3b07a7891483709c in block 1776436 00000000f4df6d1d3e269581662c32dfac5e11b36fa5de1bec30d88aa6d3a47b, 7 confirmations
+spent endpoint: {"status":200,"body":{"txid":"eb64e9532317fa65fd8adb3aa8a0dee841b32db6108a2f3a3b07a7891483709c","vin":0,"status":"confirmed"}}
+PASS a transaction whose input was spent by another is reported as a conflict that verifies: 9ebe1d2d7720e760d7d1b822fc9cee550f460aad6795fc48a1bf4011814fdf0f:0 was spent by eb64e9532317fa65fd8adb3aa8a0dee841b32db6108a2f3a3b07a7891483709c
+unknown tx: {"status":404,"body":""} | broadcaster status: {"error":"transaction not found"}
+INFO broadcaster reply to an unfundable transaction: {"ok":true,"txid":"c1ed5562ccf9677e4c4f4123c43f2161cc3a9693fde659f35cb055013b572287","status":"ACCEPTED","detail":"broadcast successful"}
+INFO its status 15 seconds later: {"txid":"c1ed5562ccf9677e4c4f4123c43f2161cc3a9693fde659f35cb055013b572287","txStatus":"PENDING_RETRY","timestamp":"2026-12-23T05:55:41.176159Z","extraInfo":"parent not yet accepted by the network after 5 propagation attempts: retryable — parked for durable rebroadcast by the propagation reaper; last error: TX_MISSING_PARENT (34): [Validate][c1ed5562ccf9677e4c4f4123c43f2161cc3a9693fde659f35cb055013b572287] error getting parent transaction 011502af0583d51d4ee6b7270b00838b50fc32c49d389e57665ad7ecde
