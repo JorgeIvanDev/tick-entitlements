@@ -3,7 +3,7 @@
 // they pass codes to each other by camera (links.ts). The shop pays every fee.
 //
 // Built on the protocol core, so the same code runs with node:crypto in tests and with @bsv/sdk in browsers.
-import { bytesToHex, concatBytes, equalBytes, u32le, u64le } from '../protocol/bytes.js';
+import { bytesToHex, concatBytes, equalBytes, hexToBytes, reverseBytes, u32le, u64le } from '../protocol/bytes.js';
 import type { Bytes } from '../protocol/bytes.js';
 import type { CryptoPort } from '../protocol/crypto.js';
 import { MerchantRegistry } from '../protocol/registry.js';
@@ -11,7 +11,7 @@ import { buildP2PKH, buildRedemptionMarker, buildVoucherLockingScript, encodePus
 import { SIGHASH_ALL_FORKID } from '../protocol/tx.js';
 import { signInput, templateScriptVerifier } from '../protocol/scriptcheck.js';
 import type { SpentOutput } from '../protocol/scriptcheck.js';
-import { encodeOutpoint36, finalizeTx, outpointKey, parseTxHex } from '../protocol/tx.js';
+import { finalizeTx, outpointKey, parseTxHex } from '../protocol/tx.js';
 import type { Outpoint, TxView, UnsignedTx } from '../protocol/tx.js';
 import { VoucherIndex } from '../protocol/voucher-index.js';
 import { decodeVoucherFields, encodeVoucherFields, newVoucherId, sameVoucherFields, signRedemption, signVoucherTerms, termsDigestOf, verifyRedemptionSignature } from '../protocol/voucher.js';
@@ -63,13 +63,13 @@ export function pickCoin(coins: readonly Coin[], held: ReadonlySet<string>): Coi
   return free.sort((a, b) => Number((b.height ?? 0) > 0) - Number((a.height ?? 0) > 0) || a.satoshis - b.satoshis)[0];
 }
 
-/** Extended Format: the transaction with each spent output's value and script next to the input. */
+/** Extended Format (BRC-30): the standard format plus a marker, and each spent output's value and script after its input. */
 export function extendedHex({ tx, spent }: Built): string {
   const n = (x: number): Bytes => (x < 0xfd ? Uint8Array.of(x) : Uint8Array.of(0xfd, x & 0xff, x >>> 8));
   const script = (s: Bytes): Bytes => concatBytes(n(s.length), s);
   return bytesToHex(concatBytes(
     u32le(tx.version), Uint8Array.of(0, 0, 0, 0, 0, 0xef), n(tx.inputs.length),
-    ...tx.inputs.map((i, k) => concatBytes(encodeOutpoint36(i.prevout), script(i.unlockingScript), u32le(i.sequence), u64le(spent[k]!.satoshis), script(spent[k]!.lockingScript))),
+    ...tx.inputs.map((i, k) => concatBytes(reverseBytes(hexToBytes(i.prevout.txid)), u32le(i.prevout.vout), script(i.unlockingScript), u32le(i.sequence), u64le(spent[k]!.satoshis), script(spent[k]!.lockingScript))),
     n(tx.outputs.length), ...tx.outputs.map((o) => concatBytes(u64le(o.satoshis), script(o.lockingScript))), u32le(tx.lockTime),
   ));
 }

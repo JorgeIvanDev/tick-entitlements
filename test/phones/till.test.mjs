@@ -2,7 +2,7 @@
 // of a code, exactly as a camera would read it. Runs on a stand-in network (net.mjs) with real signatures.
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { decodeCode, encodeCode } from '../../dist/phones/links.js'; import * as T from '../../dist/phones/till.js';
-import { C, FakeNet, P, person } from './net.mjs';
+import { C, FakeNet, P, parseExtended, person } from './net.mjs';
 
 const scan = (code) => decodeCode(`#${encodeCode(code)}`), fast = { pollMs: 1, waitMs: 200 };
 function shopAndCustomer(coins = 1) { const net = new FakeNet(), shop = person(), customer = person(); for (let i = 0; i < coins; i++) net.fund(shop.pubKeyHash); return { net, shop, customer }; }
@@ -26,6 +26,10 @@ test('a voucher goes from the shop to the customer and back, and the shop sees i
   const { seen, request } = await ask(w, v); assert.deepEqual(await outcome(w, seen), { state: 'waiting' });
   const signed = await approve(w, v, request); assert.equal((await send(w, signed)).verdict, 'accepted'); assert.deepEqual(await outcome(w, seen), { state: 'redeemed', txid: signed.tx.txid });
   assert.equal(await w.net.spentBy(v.at.txid, v.at.vout), signed.tx.txid);
+});
+test('what is sent is the standard transaction plus the spent outputs, as the broadcaster expects', async () => {
+  const w = shopAndCustomer(); const issue = await give(w), [v] = await arrived(w), paid = await approve(w, v, (await ask(w, v)).request);
+  for (const b of [issue, paid]) { const back = parseExtended(T.extendedHex(b)); assert.equal(P.bytesToHex(back.tx.raw), P.bytesToHex(b.tx.raw)); assert.equal(back.tx.txid, b.tx.txid); assert.deepEqual(back.spent, b.spent); }
 });
 test('the customer needs no coins: the shop pays both fees and gets its change back', async () => {
   const w = shopAndCustomer(), before = 100_000; const i = await give(w), [v] = await arrived(w), { request } = await ask(w, v), r = await approve(w, v, request); await send(w, r);

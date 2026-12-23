@@ -2,13 +2,18 @@
 // checks every script, the fee and double spends as a node does, and can be told to lose messages.
 import { nodeCrypto as C } from '../../dist/crypto/node.js'; import * as P from '../../dist/protocol/index.js';
 const verify = P.templateScriptVerifier(C);
-/** Reads Extended Format back into the plain transaction and the outputs it claims to spend. */
+/**
+ * Extended Format (BRC-30) is the standard format plus a marker and three fields per input. This takes the
+ * extra parts out and gives what is left to the parser that has been proven on real transactions, so that
+ * this file cannot share a mistake with the code it checks.
+ */
 export function parseExtended(hex) {
-  const b = P.hexToBytes(hex); let i = 0; const take = (n) => { if (i + n > b.length) throw Error('truncated'); return b.slice(i, (i += n)); }, num = () => { const x = take(1)[0]; return x < 0xfd ? x : x === 0xfd ? take(2).reduce((a, v, k) => a + v * 256 ** k, 0) : (() => { throw Error('too big'); })(); };
-  const version = P.readU32le(take(4)); if (P.bytesToHex(take(6)) !== '0000000000ef') throw Error('not Extended Format');
-  const inputs = [], spent = []; for (let n = num(); n > 0; n--) { const prevout = P.decodeOutpoint36(take(36)), unlockingScript = take(num()), sequence = P.readU32le(take(4)); inputs.push({ prevout, unlockingScript, sequence }); spent.push({ satoshis: P.readU64le(take(8)), lockingScript: take(num()) }); }
-  const outputs = []; for (let n = num(); n > 0; n--) outputs.push({ satoshis: P.readU64le(take(8)), lockingScript: take(num()) }); const lockTime = P.readU32le(take(4)); if (i !== b.length) throw Error('trailing bytes');
-  return { tx: P.finalizeTx({ version, lockTime, inputs, outputs }, C.sha256), spent };
+  const b = P.hexToBytes(hex), standard = [], spent = []; let i = 0;
+  const skip = (n) => { if (i + n > b.length) throw Error('truncated'); return b.slice(i, (i += n)); }, keep = (n) => { const x = skip(n); standard.push(x); return x; };
+  const count = (read) => { const x = read(1)[0]; if (x < 0xfd) return x; if (x !== 0xfd) throw Error('too big'); const [lo, hi] = read(2); return lo + hi * 256; };
+  keep(4); if (P.bytesToHex(skip(6)) !== '0000000000ef') throw Error('not Extended Format');
+  for (let n = count(keep); n > 0; n--) { keep(36); keep(count(keep)); keep(4); const satoshis = P.readU64le(skip(8)); spent.push({ satoshis, lockingScript: skip(count(skip)) }); }
+  keep(b.length - i); return { tx: P.parseTx(P.concatBytes(...standard), C.sha256), spent };
 }
 export class FakeNet {
   txs = new Map(); spends = new Map(); heights = new Map(); offline = false; loseReplies = 0; refuseKnown = false; sends = [];
