@@ -44,6 +44,7 @@ jobs:
         env:
           TICK_KEY_FILE: ${{ runner.temp }}/keys/testnet-keys.json
         run: |
+          set -o pipefail
           mkdir -p evidence funding
           TICK_NETWORK=test node dist/cli/keys.js | tee funding/addresses.txt
           echo "::notice title=Fund this testnet address::$(awk '$1=="merchant"{print $2}' funding/addresses.txt)"
@@ -57,8 +58,9 @@ jobs:
         if: inputs.mode == 'ledger'
         env:
           TICK_KEY_FILE: ${{ runner.temp }}/keys/testnet-keys.json
-          TICK_FUNDING_MINUTES: '180'
-          TICK_SETTLE_MINUTES: '50'
+          TICK_FUNDING_MINUTES: '225'
+          TICK_SETTLE_MINUTES: '170'
+          TICK_TOTAL_MINUTES: '340'
         run: set -o pipefail && TICK_NETWORK=test node --no-warnings dist/cli/ledger-lifecycle.js 2>&1 | tee evidence/ledger-run.log
       - name: Probe live testnet services
         if: inputs.mode == 'probe'
@@ -85,6 +87,35 @@ jobs:
             evidence/*.log
           if-no-files-found: warn
 
+  announce:
+    name: Publish the address to fund (no keys in this job)
+    if: inputs.mode == 'ledger'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Copy the public address to the ci-logs branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DIR: testnet/${{ github.run_id }}
+        run: |
+          for i in $(seq 1 60); do gh run download "$GITHUB_RUN_ID" -n funding-address -D funding && break; sleep 10; done
+          test -s funding/addresses.txt
+          for i in 1 2 3 4 5; do
+            rm -rf publish && git init -q publish
+            git -C publish remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+            if git -C publish fetch -q --depth=1 origin ci-logs; then git -C publish checkout -q -b ci-logs FETCH_HEAD; else git -C publish checkout -q --orphan ci-logs; fi
+            mkdir -p "publish/$DIR" && cp -r funding/. "publish/$DIR/"
+            git -C publish add -A
+            git -C publish -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "testnet run ${{ github.run_id }}: address to fund"
+            if git -C publish push -q origin ci-logs; then exit 0; fi
+            sleep $((i * 3))  # another workflow pushed first; start again from its commit
+          done
+          exit 1
+
   publish:
     name: Publish evidence to the ci-logs branch (no secrets in this job)
     needs: test
@@ -101,20 +132,18 @@ jobs:
         continue-on-error: true
       - name: Commit evidence
         env:
-          SHA: ${{ github.sha }}
+          DIR: testnet/${{ github.run_id }}
         run: |
-          set -e
-          git init -q publish && cd publish
-          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
-          if git ls-remote --exit-code --heads origin ci-logs >/dev/null 2>&1; then
-            git fetch -q --depth=1 origin ci-logs && git checkout -q -b ci-logs FETCH_HEAD
-          else
-            git checkout -q --orphan ci-logs
-          fi
-          dir="testnet/${{ github.run_id }}"
-          mkdir -p "$dir"
-          cp -r ../evidence/. "$dir/" 2>/dev/null || echo "no evidence" > "$dir/EMPTY"
-          echo "mode=${{ inputs.mode }} sha=${SHA} run=${{ github.run_id }}" > "$dir/META"
-          git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "testnet ${{ inputs.mode }} run ${{ github.run_id }}"
-          git push -q origin ci-logs
+          mkdir -p evidence
+          echo "mode=${{ inputs.mode }} sha=${{ github.sha }} run=${{ github.run_id }}" > evidence/META
+          for i in 1 2 3 4 5; do
+            rm -rf publish && git init -q publish
+            git -C publish remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+            if git -C publish fetch -q --depth=1 origin ci-logs; then git -C publish checkout -q -b ci-logs FETCH_HEAD; else git -C publish checkout -q --orphan ci-logs; fi
+            mkdir -p "publish/$DIR" && cp -r evidence/. "publish/$DIR/"
+            git -C publish add -A
+            git -C publish -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "testnet ${{ inputs.mode }} run ${{ github.run_id }}"
+            if git -C publish push -q origin ci-logs; then exit 0; fi
+            sleep $((i * 3))  # another workflow pushed first; start again from its commit
+          done
+          exit 1

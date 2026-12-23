@@ -17,15 +17,20 @@ concurrency:
 
 jobs:
   test:
-    name: Typecheck and tests (Node 22)
+    name: Typecheck and tests (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # 22 is the minimum. Vercel builds with a newer release.
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node }}
 
       - name: Install dependencies (locked)
         run: |
@@ -71,7 +76,7 @@ jobs:
         run: set -o pipefail; node scripts/check-guards.mjs 2>&1 | tee ci-out/guards.log
 
       - name: Save test output for review
-        if: always()
+        if: always() && matrix.node == 22
         uses: actions/upload-artifact@v4
         with:
           name: ci-out

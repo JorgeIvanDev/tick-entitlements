@@ -7,9 +7,9 @@ mainnet endpoints. Private keys never enter git, chat or workflow logs: they liv
 ## Durable ledger run (no computer or secret needed)
 
 1. Actions > "Testnet lifecycle (manual)" > Run workflow > `ledger`.
-2. Open the run. The step "Create throwaway testnet keys" prints a **merchant** address.
-3. Within 3 hours, send at least 6,000 testnet satoshis to it in ONE payment (https://bsvfaucet.com/, sign-in required; 20,000 is comfortable).
-4. The run continues by itself: issue, transfer and redeem, each waiting up to 50 minutes for a verified block, plus attacks that must fail. Evidence goes to the `ci-logs` branch under `testnet/<run id>/`.
+2. After about 2 minutes the **merchant** address appears in the run's "Create throwaway testnet keys" step and on the `ci-logs` branch at `testnet/<run id>/addresses.txt`.
+3. Within 3 hours 45 minutes, send at least 6,000 testnet satoshis to it in ONE payment (https://bsvfaucet.com/, sign-in required; 20,000 is comfortable).
+4. The run continues by itself: issue, transfer and redeem, each waiting for a verified block, plus attacks that must fail. Testnet blocks have been about 17 minutes apart, so expect roughly an hour. Evidence goes to the `ci-logs` branch under `testnet/<run id>/`.
 
 The keys exist only on that runner and are deleted with it. Leftover test coins are lost. The payment event is a test event: no money moves.
 

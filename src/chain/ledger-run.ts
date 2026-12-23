@@ -35,7 +35,10 @@ export interface LedgerEvidence {
 }
 export interface LedgerRunOptions {
   readonly network: LedgerNetwork; readonly keys: DemoKeys; readonly client: Pick<TestnetClient, 'utxos' | 'transaction' | 'broadcast' | 'broadcastStatus'>; readonly chain: ChainPort; readonly dbPath: string;
-  readonly pollMs: number; readonly fundingTimeoutMs: number; readonly settleTimeoutMs: number; readonly minConfirmations?: number; readonly log?: (line: string) => void;
+  readonly pollMs: number; readonly fundingTimeoutMs: number; readonly settleTimeoutMs: number;
+  /** Hard limit for the whole run, so that evidence is always written before a CI job is killed. */
+  readonly totalTimeoutMs?: number;
+  readonly minConfirmations?: number; readonly log?: (line: string) => void;
 }
 class Stop extends Error {}
 type Json = Record<string, never> & { operation: { id: string; voucherId: string; state: string } };
@@ -44,12 +47,20 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
   const { keys, client, chain, log = () => {}, minConfirmations = 1 } = o;
   const startedAt = new Date().toISOString(), steps: LedgerStep[] = [], transactions: LedgerTx[] = [];
   const secret = bytesToHex(nodeCrypto.randomBytes(32)), pub = (r: Role): string => bytesToHex(keys[r].publicKey), raw = (tx: Transaction): Bytes => txView(tx).raw;
+  const deadline = Date.now() + (o.totalTimeoutMs ?? Number.MAX_SAFE_INTEGER / 2);
   const sleep = (): Promise<void> => new Promise((r) => setTimeout(r, o.pollMs));
   const record = (step: string, expected: LedgerStep['expected'], passed: boolean, note: string, txid?: string): void => {
     steps.push({ step, expected, passed, note, ...(txid ? { txid } : {}) });
     log(`${passed ? 'PASS' : 'FAIL'} ${step}: ${note}${txid ? ` [${txid}]` : ''}`);
   };
   const must = (step: string, ok: boolean, note: string, txid?: string): void => { record(step, 'accept', ok, note, txid); if (!ok) throw new Stop(step); };
+
+  /** Repeat a read that a busy explorer may refuse for a while. */
+  const patient = async <T>(fn: () => Promise<T>): Promise<T> => {
+    for (let n = 1; ; n++) {
+      try { return await fn(); } catch (e) { if (n >= 15 || Date.now() > deadline) throw e; log(`retrying: ${(e as Error).message}`); await sleep(); }
+    }
+  };
 
   let store = new Store(o.dbPath, { network: o.network }), base = '', stop = async (): Promise<void> => {};
   const serve = async (): Promise<void> => {
@@ -70,7 +81,7 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
   const submit = (id: string, tx: Transaction, split: Transaction) => post('/v1/submit', JSON.stringify({ operationId: id, rawTx: bytesToHex(raw(tx)), sources: [bytesToHex(raw(split))] }));
   /** Drive the worker until this operation is final. Only a verified block proof can end the wait. */
   const settle = async (what: string, id: string, txid: string): Promise<void> => {
-    const until = Date.now() + o.settleTimeoutMs;
+    const began = Date.now(), until = Math.min(began + o.settleTimeoutMs, deadline);
     let last = '';
     for (;;) {
       const r = await workOnce({ store, chain, worker: 'ledger-run', minConfirmations, retryMs: o.pollMs });
@@ -82,14 +93,14 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
         transactions.push({ what, txid, blockHash: e.blockHash, height: e.height });
         return must(what, true, `verified in block ${e.height} (${e.blockHash})`, txid);
       }
-      if (op.state === 'conflict' || Date.now() > until) return must(what, false, op.state === 'conflict' ? 'another transaction spent an input' : `still ${op.state} after ${Math.round(o.settleTimeoutMs / 60_000)} minutes`, txid);
+      if (op.state === 'conflict' || Date.now() > until) return must(what, false, op.state === 'conflict' ? 'another transaction spent an input' : `still ${op.state} after ${Math.round((Date.now() - began) / 60_000)} minutes`, txid);
       await sleep();
     }
   };
   let id = '';
   try {
     // Funding: wait for one faucet payment, then split it into anchor and fee outputs.
-    const until = Date.now() + o.fundingTimeoutMs;
+    const until = Math.min(Date.now() + o.fundingTimeoutMs, deadline);
     let coin;
     log(`waiting for one payment of at least ${LEDGER_MIN_FUNDING} testnet satoshis to ${keys.merchant.address}`);
     for (;;) {
@@ -98,8 +109,9 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
       if (Date.now() > until) must('funding', false, `no funding of at least ${LEDGER_MIN_FUNDING} satoshis arrived at ${keys.merchant.address}`);
       await sleep();
     }
-    must('funding', true, `${coin.satoshis} testnet satoshis received`, coin.txid);
-    const split = await buildSplitTx({ payer: keys.merchant, source: { sourceTransaction: await client.transaction(coin.txid), vout: coin.vout }, recipients: [keys.merchant, keys.merchant, keys.sponsor, keys.sponsor], satoshisEach: 1_000 });
+    const paidBy = coin!.txid;
+    must('funding', true, `${coin!.satoshis} testnet satoshis received`, paidBy);
+    const split = await buildSplitTx({ payer: keys.merchant, source: { sourceTransaction: await patient(() => client.transaction(paidBy)), vout: coin!.vout }, recipients: [keys.merchant, keys.merchant, keys.sponsor, keys.sponsor], satoshisEach: 1_000 });
     let sent = await client.broadcast(split);
     for (let n = 1; !sent.ok && n < 6; n++) { log(`split not accepted yet: ${sent.status} ${sent.detail}`); await sleep(); sent = await client.broadcast(split); } // same bytes each time
     must('split funding', sent.ok, `${sent.status} ${sent.detail}`.trim(), split.id('hex'));
@@ -128,13 +140,11 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     must('submit issue', s1.status === 202, `HTTP ${s1.status} ${s1.body.error ?? ''}`.trim(), genesis.id('hex'));
     await settle('issue $25.00 voucher to alice', r1.body.operation.id, genesis.id('hex'));
 
-    // Theft, both through the API and straight to the network.
+    // Theft through the API.
     const v1 = store.voucher(id)!, from1 = { voucherId: id, outpoint: v1.outpoint };
     const eve = await intent('transfer', { ...from1, owner: pub('eve'), newOwner: pub('eve') }, [keys.eve]);
     record('eve asks for alice\'s voucher', 'refuse', eve.status === 409, `HTTP ${eve.status} ${eve.body.error ?? ''}`.trim());
     const at = { sourceTransaction: genesis, vout: 0 }, theft = await buildTransferTx({ voucher: at, owner: keys.eve, newOwnerPubKey: keys.eve.publicKey, feeSource: slot(3), feePayer: keys.sponsor });
-    const net = await client.broadcast(theft);
-    log(`eve broadcasts a theft directly; first reply: ${net.status} ${net.detail}`);
 
     // Transfer.
     const r2 = await intent('transfer', { ...from1, owner: pub('alice'), newOwner: pub('bob') }, [keys.alice]);
@@ -144,6 +154,11 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     const moved = await buildTransferTx({ voucher: at, owner: keys.alice, newOwnerPubKey: keys.bob.publicKey, feeSource: slot(2), feePayer: keys.sponsor });
     const s2 = await submit(r2.body.operation.id, moved, split);
     must('submit transfer', s2.status === 202, `HTTP ${s2.status} ${s2.body.error ?? ''}`.trim(), moved.id('hex'));
+    // Send alice's transfer first, then eve's theft of the same output straight to the network, so
+    // that the attack cannot delay the real transfer.
+    await workOnce({ store, chain, worker: 'ledger-run', minConfirmations, retryMs: o.pollMs });
+    const net = await client.broadcast(theft);
+    log(`eve broadcasts a theft directly; first reply: ${net.status} ${net.detail}`);
     await settle('transfer alice -> bob', r2.body.operation.id, moved.id('hex'));
     // The broadcaster may accept a transaction for delivery and reject it later, so its first reply
     // proves little. Alice's transfer spends the same output and is now in a block: the theft cannot be.
@@ -171,10 +186,10 @@ export async function runLedgerLifecycle(o: LedgerRunOptions): Promise<LedgerEvi
     record('second redemption', 'refuse', twice.status === 409, `HTTP ${twice.status} ${twice.body.error ?? ''}`.trim());
 
     // Independent check: fetch everything back and replay it with the SDK's script interpreter.
-    const invalid = await store.auditProofs(chain.headers, minConfirmations);
+    const invalid = await patient(() => store.auditProofs(chain.headers, minConfirmations));
     record('all block proofs re-verified', 'accept', invalid.length === 0, `${invalid.length} invalid`);
     const fresh = new VoucherIndex({ crypto: nodeCrypto, registry: store.registry(), verifyScript: sdkScriptVerifier() });
-    for (const t of [genesis, moved, used]) fresh.admit(txView(await client.transaction(t.id('hex'))), { sources: [txView(split)] });
+    for (const t of [genesis, moved, used]) fresh.admit(txView(await patient(() => client.transaction(t.id('hex')))), { sources: [txView(split)] });
     const status = fresh.lookup(id)?.status;
     record('independent replay from the explorer', 'accept', status === 'redeemed' && store.voucher(id)?.status === 'redeemed' && store.outstanding(MERCHANT) === 0n, `replay: ${status}; ledger: ${store.voucher(id)?.status}; outstanding: ${store.outstanding(MERCHANT)} cents`);
   } catch (e) {
