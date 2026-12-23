@@ -1,6 +1,6 @@
 import { WOC, isAllowedWocPath, send, upstream } from './_guard.js';
 
-// GET ?path=tx/{txid}/hex | tx/hash/{txid} | address/{testnet address}/unspent | chain/info
+// GET ?path=tx/{txid}/hex | tx/hash/{txid} | address/{testnet address}/unspent/all | chain/info
 export default async function handler(req, res) {
   if (req.method !== 'GET') return send(res, 405, { error: 'GET only' });
   const path = String(req.query?.path ?? '');
