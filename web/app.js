@@ -158,6 +158,7 @@ async function runAll() {
   $('runAll').disabled = true;
   run = new DemoRun(keys, client, (line) => console.info(line));
   const step = async (fn) => {
+    $('steps').append(el('li', { class: 'step' }, 'Working… waiting for the network. This can take a minute.'));
     const out = await fn();
     renderSteps();
     renderLineage();
