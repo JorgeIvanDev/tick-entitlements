@@ -13,7 +13,9 @@ class HttpError extends Error { constructor(readonly status: number, m: string) 
 async function readBody(req: IncomingMessage): Promise<string> {
   const parts: Buffer[] = [];
   let n = 0;
-  for await (const c of req as AsyncIterable<Buffer>) { n += c.length; if (n > MAX_BODY) throw new HttpError(413, 'body too large'); parts.push(c); }
+  if (Number(req.headers['content-length']) > MAX_BODY) throw new HttpError(413, 'body too large');
+  // Returning early from the default iterator destroys the request/socket before a 413 can be sent.
+  for await (const c of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) { n += c.length; if (n > MAX_BODY) throw new HttpError(413, 'body too large'); parts.push(c); }
   return Buffer.concat(parts).toString('utf8');
 }
 const hex = (v: unknown): Uint8Array => { if (typeof v !== 'string' || !/^(?:[0-9a-f]{2})+$/.test(v)) throw new Rejected('expected hex'); return hexToBytes(v); };
@@ -35,7 +37,7 @@ export function createService(o: { store: Store; audience: string; paymentSecret
     '/v1/redeem': (env) => { const w = peek(env).owner, k = peek(env).merchantKey, { p, key } = auth(env, 'redeem', [w, k]); return store.reserveRedeem(w as string, merchant(k), key, p as never); },
   };
   return createServer(async (req, res) => {
-    const send = (status: number, value: unknown): void => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)); };
+    const send = (status: number, value: unknown): void => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(status === 413 ? { connection: 'close' } : {}) }); res.end(JSON.stringify(value)); };
     try {
       const path = new URL(req.url ?? '/', 'http://localhost').pathname;
       if (req.method === 'GET' && path === '/healthz') return send(200, { ok: true, network: store.network });
