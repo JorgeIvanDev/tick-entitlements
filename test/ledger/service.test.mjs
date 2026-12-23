@@ -64,3 +64,4 @@ test('a declared oversized body is refused at once; the limit is exact; bad requ
   const padded = { ...a.env('issue', payload, [cafe]), padding: 'x'.repeat(600000) }; assert.equal((await a.post('/v1/issue', padded)).status, 413);
   const good = await a.post('/v1/issue', a.env('issue', payload, [cafe])); assert.equal(good.status, 202); assert.equal(good.body.created, true);
 });
+test('oversized bodies get their 413 answer every time, and the connection stays usable', async (t) => { const a = await api(t); for (let i = 0; i < 25; i++) { assert.equal((await a.post('/v1/issue', 'x'.repeat(600000 + i * 100000))).status, 413); assert.equal((await a.post('/v1/issue', 'null')).status, 401); } });

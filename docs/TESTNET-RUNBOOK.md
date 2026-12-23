@@ -4,11 +4,21 @@ All keys here are BSV **testnet** keys. The tool refuses mainnet addresses, main
 mainnet endpoints. Private keys never enter git, chat or workflow logs: they live in
 `.secrets/` on a trusted machine and in the GitHub secret `TICK_TESTNET_KEYS`.
 
-## One-time setup (repository owner, on a trusted machine)
+## Durable ledger run (no computer or secret needed)
+
+1. Actions > "Testnet lifecycle (manual)" > Run workflow > `ledger`.
+2. After about 2 minutes the **merchant** address appears in the run's "Create throwaway testnet keys" step and on the `ci-logs` branch at `testnet/<run id>/addresses.txt`.
+3. Within 3 hours 45 minutes, send at least 6,000 testnet satoshis to it in ONE payment (https://bsvfaucet.com/, sign-in required; 20,000 is comfortable).
+4. The run continues by itself: issue, transfer and redeem, each waiting for a verified block, plus attacks that must fail. Testnet blocks have been about 17 minutes apart, so expect roughly an hour. Evidence goes to the `ci-logs` branch under `testnet/<run id>/`.
+
+The keys exist only on that runner and are deleted with it. Leftover test coins are lost. The payment event is a test event: no money moves.
+
+## Older in-memory demonstration
+
+### One-time setup (repository owner, on a trusted machine)
 
 ```bash
 git clone https://github.com/JorgeIvanDev/tick-entitlements && cd tick-entitlements
-git checkout claude/tick1-v0.2
 npm ci
 npm run build
 npm run testnet:keys                 # writes .secrets/testnet-keys.json (mode 600), prints ADDRESSES only

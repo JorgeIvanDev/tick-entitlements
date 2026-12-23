@@ -346,13 +346,20 @@ export class Store {
     else n = this.#run("UPDATE vouchers SET status='redeemed', revision=revision+1 WHERE id=? AND outpoint=? AND status='active'", op.voucher_id, p.outpoint!);
     if (n !== 1) throw new Error('ledger projection failed');
   }
-  /** Re-verify confirmed operations (reorg check). A failure freezes the voucher; recovery thaws it. */
+  /**
+   * Re-verify confirmed operations (reorg check). A failed proof freezes the voucher; recovery thaws it.
+   * If the header source cannot answer, this rejects and freezes nothing: an outage is not a reorg.
+   */
   async auditProofs(headers: HeaderSource, minConfirmations: number): Promise<string[]> {
     const bad: string[] = [];
-    for (const op of this.#all<Operation>("SELECT * FROM operations WHERE state='confirmed'")) {
+    const ops = this.#all<Operation>("SELECT * FROM operations WHERE state='confirmed'");
+    const tip = ops.length ? await headers.tipHeight() : 0;
+    for (const op of ops) {
       const e = JSON.parse(op.evidence!) as InclusionProof & { blockHash: string };
+      const header = await headers.headerAt(e.height);
+      const seen: HeaderSource = { headerAt: () => header, tipHeight: () => tip };
       let ok = 0;
-      try { ok = (await verifyInclusion({ network: this.network, rawTx: Uint8Array.from(op.candidate!), proof: e, headers, minConfirmations })).blockHash === e.blockHash ? 1 : 0; } catch { /* stays 0 */ }
+      try { ok = (await verifyInclusion({ network: this.network, rawTx: Uint8Array.from(op.candidate!), proof: e, headers: seen, minConfirmations })).blockHash === e.blockHash ? 1 : 0; } catch { /* stays 0 */ }
       if (!ok) bad.push(op.id);
       if (ok !== op.proof_ok) this.#tx(() => {
         this.#run('UPDATE operations SET proof_ok=? WHERE id=?', ok, op.id);

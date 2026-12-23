@@ -1,5 +1,5 @@
 // Builds the static demo into web/ after `tsc`:
-//  - copies the compiled browser-safe modules (dist/protocol, dist/chain) to web/lib
+//  - copies the compiled browser-safe modules (dist/protocol, dist/chain without the server ledger) to web/lib
 //  - generates fixtures.json with the dependency-free core signer (node:crypto),
 //    which the in-browser self-test cross-checks against @bsv/sdk
 //  - writes build.json, the import map (pinned @bsv/sdk + SRI when reachable) and a CSP
@@ -16,7 +16,7 @@ const lib = join(web, 'lib');
 rmSync(lib, { recursive: true, force: true });
 mkdirSync(lib, { recursive: true });
 for (const dir of ['protocol', 'chain']) {
-  cpSync(join(root, 'dist', dir), join(lib, dir), { recursive: true, filter: (src) => !src.endsWith('.d.ts') });
+  cpSync(join(root, 'dist', dir), join(lib, dir), { recursive: true, filter: (src) => !/\.d\.ts$|[\\/]ledger-(chain|run)\.js$/.test(src) });
 }
 
 // --- fixtures signed by the core (node:crypto), never by the SDK

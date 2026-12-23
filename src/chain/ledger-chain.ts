@@ -1,14 +1,15 @@
 // Connects the durable ledger to BSV testnet: broadcast through the official broadcaster, evidence
 // and headers from WhatsOnChain. Every answer is re-verified by src/ledger/proof.ts, so the explorer
 // can withhold evidence but cannot forge inclusion without doing the header's proof of work.
-// Limit: this adapter does not look up conflicting spends, so a double-spent operation stays 'unknown'.
+// If our transaction is unknown to the explorer, it asks who spent our inputs. A different, mined
+// spender is returned as a conflict, which the ledger verifies in the same way.
 import { Transaction } from '@bsv/sdk';
 import { bytesToHex, concatBytes, hexToBytes, reverseBytes, u32le } from '../protocol/bytes.js';
 import type { Bytes } from '../protocol/bytes.js';
 import { nodeCrypto } from '../crypto/node.js';
 import { TESTNET_ENDPOINTS, assertTestnetEndpoint } from '../protocol/network.js';
-import { txidOf } from '../protocol/tx.js';
-import type { HeaderSource } from '../ledger/proof.js';
+import { parseTx, txidOf } from '../protocol/tx.js';
+import type { HeaderSource, InclusionProof } from '../ledger/proof.js';
 import type { Evidence } from '../ledger/store.js';
 import type { ChainPort } from '../ledger/worker.js';
 import type { BroadcastResult } from './testnet.js';
@@ -40,6 +41,14 @@ export function testnetLedgerChain(o: { broadcaster: { broadcast(tx: Transaction
       return i!.blocks!;
     },
   };
+  const mined = async (txid: string): Promise<InclusionProof | 'unconfirmed' | null> => {
+    const info = await get<{ blockheight?: number }>(`tx/hash/${txid}`);
+    if (!info) return null;
+    if (!Number.isSafeInteger(info.blockheight) || info.blockheight! <= 0) return 'unconfirmed';
+    const list = await get<{ index: number; nodes: string[] }[] | { index: number; nodes: string[] }>(`tx/${txid}/proof/tsc`);
+    const p = Array.isArray(list) ? list[0] : list;
+    return p ? { height: info.blockheight!, index: p.index, nodes: p.nodes } : 'unconfirmed';
+  };
   return {
     headers,
     async broadcast(raw, sources) {
@@ -52,12 +61,20 @@ export function testnetLedgerChain(o: { broadcaster: { broadcast(tx: Transaction
       await o.broadcaster.broadcast(tx); // the reply is advisory: only a verified proof settles an operation
     },
     async evidence(raw): Promise<Evidence | null> {
-      const txid = txidOf(raw, nodeCrypto.sha256);
-      const info = await get<{ blockheight?: number }>(`tx/hash/${txid}`);
-      if (!info || !Number.isSafeInteger(info.blockheight) || info.blockheight! < 0) return null;
-      const list = await get<{ index: number; nodes: string[] }[] | { index: number; nodes: string[] }>(`tx/${txid}/proof/tsc`);
-      const p = Array.isArray(list) ? list[0] : list;
-      return p ? { proof: { height: info.blockheight!, index: p.index, nodes: p.nodes } } : null;
+      const tx = parseTx(raw, nodeCrypto.sha256);
+      const own = await mined(tx.txid);
+      if (own === 'unconfirmed') return null;
+      if (own) return { proof: own };
+      for (const { prevout } of tx.inputs) {
+        const s = await get<{ txid?: string }>(`tx/${prevout.txid}/${prevout.vout}/spent`);
+        if (!s || typeof s.txid !== 'string' || !/^[0-9a-f]{64}$/.test(s.txid) || s.txid === tx.txid) continue;
+        const proof = await mined(s.txid);
+        if (!proof || proof === 'unconfirmed') continue;
+        const res = await doFetch(assertTestnetEndpoint(`${TESTNET_ENDPOINTS.whatsOnChainApi}/tx/${s.txid}/hex`));
+        if (!res.ok) throw new Error(`explorer returned HTTP ${res.status}`);
+        return { conflict: { rawTx: hexToBytes((await res.text()).trim()), proof } };
+      }
+      return null;
     },
   };
 }
