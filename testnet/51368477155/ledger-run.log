@@ -1,0 +1,3 @@
+2026-12-23T15:26:15.690Z waiting for one payment of at least 10000 testnet satoshis to n2vLyjF3vvrA83WxCpq2WahVFN1cLLeVtZ
+2026-12-23T18:26:28.054Z FAIL funding: no funding of at least 10000 satoshis arrived at n2vLyjF3vvrA83WxCpq2WahVFN1cLLeVtZ
+2026-12-23T18:26:28.057Z evidence written; all passed: false

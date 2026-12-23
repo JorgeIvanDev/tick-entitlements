@@ -1,0 +1,39 @@
+{
+  "kind": "tick-entitlements durable ledger run",
+  "network": "testnet",
+  "startedAt": "2026-12-23T15:26:15.595Z",
+  "finishedAt": "2026-12-23T18:26:28.056Z",
+  "allPassed": false,
+  "steps": [
+    {
+      "step": "funding",
+      "expected": "accept",
+      "passed": false,
+      "note": "no funding of at least 10000 satoshis arrived at n2vLyjF3vvrA83WxCpq2WahVFN1cLLeVtZ"
+    }
+  ],
+  "transactions": [],
+  "voucher": null,
+  "roles": {
+    "merchant": {
+      "address": "n2vLyjF3vvrA83WxCpq2WahVFN1cLLeVtZ",
+      "publicKey": "024c57aaf3d14df383a24152f2f62f596d8070ecdf05ce736109bc9b453725f8e6"
+    },
+    "sponsor": {
+      "address": "mxzCHA6s2NoFvB9nL1utptiTUYHbshpvqo",
+      "publicKey": "030cac0654fd42e2d89b71dbc59af55e88ce619962efd7d2b31f844518bd9d69b7"
+    },
+    "alice": {
+      "address": "mu9tTc4K2LSRP6zm3w1hQXeKZnYPTNmr5r",
+      "publicKey": "034f1a0ccc234bb879d5c3abbc995bff4c8862157f1f6d862610787e5688ace0c3"
+    },
+    "bob": {
+      "address": "mwgUHuCpmdu8rC8BRJgPcFsLAA2xp1A9jX",
+      "publicKey": "03e562866229ac039eefb859e0a1004ff3bf2ba21afda89d5b15b52004ea4f03a7"
+    },
+    "eve": {
+      "address": "mtd7C2vji76Rr7Nt14KGxnxdwKbWxfGmpU",
+      "publicKey": "02378d8477ec082bd149a2656f356724e1b6f98b50797eb0cbc6f6c3c231f14f9c"
+    }
+  }
+}
