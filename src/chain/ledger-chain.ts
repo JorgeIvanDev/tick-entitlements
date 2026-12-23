@@ -58,13 +58,18 @@ export function testnetLedgerChain(o: { broadcaster: { broadcast(tx: Transaction
         const s = byId.get(input.sourceTXID ?? '');
         if (s) input.sourceTransaction = Transaction.fromHex(bytesToHex(s));
       }
-      await o.broadcaster.broadcast(tx); // the reply is advisory: only a verified proof settles an operation
+      const r = await o.broadcaster.broadcast(tx); // advisory: only a verified proof settles an operation
+      return `${r.status} ${r.detail}`.trim();
     },
-    async evidence(raw): Promise<Evidence | null> {
+    async evidence(raw, rivals = []): Promise<Evidence | null> {
       const tx = parseTx(raw, nodeCrypto.sha256);
       const own = await mined(tx.txid);
-      if (own === 'unconfirmed') return null;
-      if (own) return { proof: own };
+      if (own && own !== 'unconfirmed') return { proof: own };
+      for (const rival of rivals) {
+        const proof = await mined(txidOf(rival, nodeCrypto.sha256));
+        if (proof && proof !== 'unconfirmed') return { conflict: { rawTx: rival, proof } };
+      }
+      if (own) return null;
       for (const { prevout } of tx.inputs) {
         // 404: the output is unspent. 400: the explorer has not seen it. Neither is a conflict, and
         // neither may stop the ledger from sending our transaction again.

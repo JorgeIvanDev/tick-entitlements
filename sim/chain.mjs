@@ -6,10 +6,12 @@ import { nodeCrypto as C } from '../dist/crypto/node.js';
 import { POW_LIMITS, hash256, parseHeader } from '../dist/ledger/proof.js';
 const show = (b) => P.bytesToHex(P.reverseBytes(b)), internal = (h) => P.reverseBytes(P.hexToBytes(h)), parse = (raw) => P.parseTx(Uint8Array.from(raw), C.sha256);
 export class SimChain {
-  constructor(path) {
+  /** `minFee`: refuse transactions that pay less, as real nodes do. Needs their source transactions. */
+  constructor(path, { minFee = 0n } = {}) {
+    this.minFee = minFee;
     this.db = new DatabaseSync(path);
     this.db.exec(`PRAGMA busy_timeout=30000; PRAGMA journal_mode=WAL;
-      CREATE TABLE IF NOT EXISTS txs(txid TEXT PRIMARY KEY, raw BLOB NOT NULL, height INTEGER, idx INTEGER, nodes TEXT);
+      CREATE TABLE IF NOT EXISTS txs(txid TEXT PRIMARY KEY, raw BLOB NOT NULL, height INTEGER, idx INTEGER, nodes TEXT, coin INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS spends(outpoint TEXT PRIMARY KEY, txid TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS blocks(height INTEGER PRIMARY KEY, header TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS sends(n INTEGER PRIMARY KEY, txid TEXT NOT NULL);`);
@@ -18,8 +20,9 @@ export class SimChain {
   close() { this.db.close(); }
   #tx(fn) { this.db.exec('BEGIN IMMEDIATE'); try { const r = fn(); this.db.exec('COMMIT'); return r; } catch (e) { this.db.exec('ROLLBACK'); throw e; } }
   /** Accept and mine at once. A repeated broadcast is recorded in `sends` but changes nothing. */
-  broadcast(raw) {
+  broadcast(raw, sources = []) {
     const tx = parse(raw);
+    if (this.minFee > 0n && this.#fee(tx, sources) < this.minFee) throw Error('fee too low');
     this.#tx(() => {
       this.db.prepare('INSERT INTO sends(txid) VALUES(?)').run(tx.txid);
       if (this.db.prepare('SELECT 1 FROM txs WHERE txid=?').get(tx.txid)) return;
@@ -31,6 +34,12 @@ export class SimChain {
       this.db.prepare('INSERT INTO txs(txid,raw) VALUES(?,?)').run(tx.txid, tx.raw);
       this.#mine();
     });
+  }
+  /** Put a coin in a block without asking where it came from. Marked `coin` so that tests can count the rest. */
+  fund(raw) { const tx = parse(raw); this.#tx(() => { if (this.db.prepare('INSERT INTO txs(txid,raw,coin) VALUES(?,?,1) ON CONFLICT DO NOTHING').run(tx.txid, tx.raw).changes) this.#mine(); }); }
+  #fee(tx, sources) {
+    const known = new Map(sources.map(parse).map((t) => [t.txid, t])), from = (id) => { const r = known.has(id) ? null : this.db.prepare('SELECT raw FROM txs WHERE txid=?').get(id); if (r) known.set(id, parse(r.raw)); if (!known.has(id)) throw Error('unknown parent'); return known.get(id); };
+    return tx.inputs.reduce((n, i) => n + from(i.prevout.txid).outputs[i.prevout.vout].satoshis, 0n) - tx.outputs.reduce((n, o) => n + o.satoshis, 0n);
   }
   mine() { this.#tx(() => this.#mine()); }
   #mine() {

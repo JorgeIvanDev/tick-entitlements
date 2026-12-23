@@ -124,6 +124,14 @@ export async function buildSplitTx(p: { payer: TestnetKey; source: SourceUtxo; r
   return finish(tx, p.feeRate ?? DEFAULT_FEE_SAT_PER_KB);
 }
 
+/**
+ * Release for a stuck transaction: spends one of its inputs back to that input's owner. Once this is in
+ * a block, the stuck transaction can never be.
+ */
+export async function buildReleaseTx(p: { owner: TestnetKey; input: SourceUtxo; feeRate?: number }): Promise<Transaction> {
+  return buildSplitTx({ payer: p.owner, source: p.input, recipients: [], satoshisEach: 0, ...(p.feeRate === undefined ? {} : { feeRate: p.feeRate }) });
+}
+
 /** Genesis: the merchant spends `anchor` (its own P2PKH UTXO) and creates the 1-sat voucher output. */
 export async function buildIssueTx(p: {
   merchant: TestnetKey;

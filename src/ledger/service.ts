@@ -5,8 +5,9 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { hexToBytes } from '../protocol/bytes.js';
 import { AuthError, verifyIntent, verifyPaymentEvent } from './auth.js';
 import type { Intent } from './auth.js';
-import { Rejected } from './store.js';
+import { Rejected, Unavailable } from './store.js';
 import type { Operation, Reservation, Store } from './store.js';
+import type { ChainPort } from './worker.js';
 
 const MAX_BODY = 512 * 1024;
 const DRAIN_MS = 5000;
@@ -36,9 +37,9 @@ function refuseBody(req: IncomingMessage, res: ServerResponse, message: string):
 const hex = (v: unknown): Uint8Array => { if (typeof v !== 'string' || !/^(?:[0-9a-f]{2})+$/.test(v)) throw new Rejected('expected hex'); return hexToBytes(v); };
 const show = (o: Operation) => ({ id: o.id, kind: o.kind, voucherId: o.voucher_id, state: o.state, txid: o.txid });
 
-/** paymentSecrets: `${provider}/${account}` -> webhook secret, supplied by the environment. */
-export function createService(o: { store: Store; audience: string; paymentSecrets?: ReadonlyMap<string, string>; clock?: () => number }): Server {
-  const { store, audience, paymentSecrets = new Map<string, string>(), clock = Date.now } = o;
+/** chain: used to check that submitted coins exist. paymentSecrets: `${provider}/${account}` -> webhook secret, supplied by the environment. */
+export function createService(o: { store: Store; chain: Pick<ChainPort, 'evidence' | 'headers'>; audience: string; paymentSecrets?: ReadonlyMap<string, string>; clock?: () => number }): Server {
+  const { store, chain, audience, paymentSecrets = new Map<string, string>(), clock = Date.now } = o;
   type Payload = Record<string, never>;
   const peek = (env: unknown): Record<string, unknown> => ((env as { intent?: Intent } | null)?.intent?.payload ?? {}) as Record<string, unknown>;
   const auth = (env: unknown, action: string, signers: unknown[]): { p: Payload; key: string } => {
@@ -66,9 +67,11 @@ export function createService(o: { store: Store; audience: string; paymentSecret
       }
       const parsed = JSON.parse(raw) as unknown;
       const body = (parsed && typeof parsed === 'object' ? parsed : {}) as Record<string, unknown>;
-      if (path === '/v1/submit') {
+      // Both need no separate authentication: the transaction itself carries the required signatures.
+      if (path === '/v1/submit' || path === '/v1/release') {
         if (!Array.isArray(body.sources) || body.sources.length > 32) throw new Rejected('sources must be a list of at most 32');
-        return send(202, { operation: show(store.submit(String(body.operationId), hex(body.rawTx), body.sources.map(hex))) });
+        const id = String(body.operationId), rawTx = hex(body.rawTx), sources = body.sources.map(hex);
+        return send(202, { operation: show(await (path === '/v1/submit' ? store.submit(id, rawTx, sources, chain) : store.submitRelease(id, rawTx, sources, chain))) });
       }
       if (path === '/v1/cancel') {
         const who = peek(body).key, { p } = auth(body, 'cancel', [who]);
@@ -87,6 +90,7 @@ export function createService(o: { store: Store; audience: string; paymentSecret
     } catch (e) {
       if (e instanceof AuthError) return send(401, { error: e.message });
       if (e instanceof Rejected) return send(409, { error: e.message });
+      if (e instanceof Unavailable) return send(503, { error: e.message });
       if (e instanceof SyntaxError) return send(400, { error: 'invalid json' });
       if (e instanceof BodyTooLarge) return refuseBody(req, res, e.message);
       return send(500, { error: 'internal error' });
