@@ -1,0 +1,595 @@
+
+> tick-entitlements@0.3.0 test:processes
+> node --no-warnings --test test/ledger/processes.test.mjs test/ledger/crash.test.mjs
+
+TAP version 13
+# Subtest: SIGKILL at "claimed": issue then redeem recover to exactly one effect
+ok 1 - SIGKILL at "claimed": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 3237.07963
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "intent": issue then redeem recover to exactly one effect
+ok 2 - SIGKILL at "intent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2946.802738
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "sent": issue then redeem recover to exactly one effect
+ok 3 - SIGKILL at "sent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2773.427482
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "evidence": issue then redeem recover to exactly one effect
+ok 4 - SIGKILL at "evidence": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2677.783893
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+ok 5 - SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2675.299205
+  type: 'test'
+  ...
+# Subtest: SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+ok 6 - SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+  ---
+  duration_ms: 320.042
+  type: 'test'
+  ...
+# Subtest: a process suspended past its lease is fenced after another takes over
+ok 7 - a process suspended past its lease is fenced after another takes over
+  ---
+  duration_ms: 502.77379
+  type: 'test'
+  ...
+# Subtest: repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+ok 8 - repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+  ---
+  duration_ms: 5701.279527
+  type: 'test'
+  ...
+# seed 6501; 36 SIGKILLs; 12/12 rounds left an operation mid-flight; 218 finished by the last worker
+# Subtest: concurrent processes: cold open of a new database, 10 rounds
+ok 9 - concurrent processes: cold open of a new database, 10 rounds
+  ---
+  duration_ms: 3128.537786
+  type: 'test'
+  ...
+# 10/10 rounds had all 8 processes overlapping
+# Subtest: concurrent processes: identical issue requests create one operation each
+ok 10 - concurrent processes: identical issue requests create one operation each
+  ---
+  duration_ms: 381.759361
+  type: 'test'
+  ...
+# 6 processes, common overlap 55.9 ms
+# Subtest: concurrent processes: one payment, competing recipients, exactly one winner
+ok 11 - concurrent processes: one payment, competing recipients, exactly one winner
+  ---
+  duration_ms: 379.771332
+  type: 'test'
+  ...
+# 6 processes, common overlap 42.5 ms
+# Subtest: concurrent processes: forced voucher id collisions, exactly one winner
+ok 12 - concurrent processes: forced voucher id collisions, exactly one winner
+  ---
+  duration_ms: 415.349997
+  type: 'test'
+  ...
+# 6 processes, common overlap 62.8 ms
+# Subtest: concurrent processes: different signed transactions for one operation, exactly one is kept
+ok 13 - concurrent processes: different signed transactions for one operation, exactly one is kept
+  ---
+  duration_ms: 733.378831
+  type: 'test'
+  ...
+# 6 processes, common overlap 149.9 ms
+# Subtest: concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+ok 14 - concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+  ---
+  duration_ms: 800.605905
+  type: 'test'
+  ...
+# 6 processes, common overlap 24.8 ms
+# Subtest: concurrent worker processes drain a shared queue with one transaction per operation
+ok 15 - concurrent worker processes drain a shared queue with one transaction per operation
+  ---
+  duration_ms: 957.80949
+  type: 'test'
+  ...
+# 4 processes, common overlap 408.5 ms
+# confirmed per worker: 8,7,13,12
+# Subtest: two service processes receive the same signed request in parallel (overlap not measured), one operation
+ok 16 - two service processes receive the same signed request in parallel (overlap not measured), one operation
+  ---
+  duration_ms: 385.068757
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20935.790698
+
+> tick-entitlements@0.3.0 test:processes
+> node --no-warnings --test test/ledger/processes.test.mjs test/ledger/crash.test.mjs
+
+TAP version 13
+# Subtest: SIGKILL at "claimed": issue then redeem recover to exactly one effect
+ok 1 - SIGKILL at "claimed": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 3296.174413
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "intent": issue then redeem recover to exactly one effect
+ok 2 - SIGKILL at "intent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2979.59435
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "sent": issue then redeem recover to exactly one effect
+ok 3 - SIGKILL at "sent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2718.986309
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "evidence": issue then redeem recover to exactly one effect
+ok 4 - SIGKILL at "evidence": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2673.218092
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+ok 5 - SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2659.184548
+  type: 'test'
+  ...
+# Subtest: SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+ok 6 - SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+  ---
+  duration_ms: 321.99707
+  type: 'test'
+  ...
+# Subtest: a process suspended past its lease is fenced after another takes over
+ok 7 - a process suspended past its lease is fenced after another takes over
+  ---
+  duration_ms: 501.70722
+  type: 'test'
+  ...
+# Subtest: repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+ok 8 - repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+  ---
+  duration_ms: 5778.785188
+  type: 'test'
+  ...
+# seed 27641; 36 SIGKILLs; 12/12 rounds left an operation mid-flight; 206 finished by the last worker
+# Subtest: concurrent processes: cold open of a new database, 10 rounds
+ok 9 - concurrent processes: cold open of a new database, 10 rounds
+  ---
+  duration_ms: 3136.761935
+  type: 'test'
+  ...
+# 9/10 rounds had all 8 processes overlapping
+# Subtest: concurrent processes: identical issue requests create one operation each
+ok 10 - concurrent processes: identical issue requests create one operation each
+  ---
+  duration_ms: 375.95804
+  type: 'test'
+  ...
+# 6 processes, common overlap 67.1 ms
+# Subtest: concurrent processes: one payment, competing recipients, exactly one winner
+ok 11 - concurrent processes: one payment, competing recipients, exactly one winner
+  ---
+  duration_ms: 388.431735
+  type: 'test'
+  ...
+# 6 processes, common overlap 47.4 ms
+# Subtest: concurrent processes: forced voucher id collisions, exactly one winner
+ok 12 - concurrent processes: forced voucher id collisions, exactly one winner
+  ---
+  duration_ms: 421.331066
+  type: 'test'
+  ...
+# 6 processes, common overlap 68.1 ms
+# Subtest: concurrent processes: different signed transactions for one operation, exactly one is kept
+ok 13 - concurrent processes: different signed transactions for one operation, exactly one is kept
+  ---
+  duration_ms: 708.483774
+  type: 'test'
+  ...
+# 6 processes, common overlap 156.6 ms
+# Subtest: concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+ok 14 - concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+  ---
+  duration_ms: 810.779729
+  type: 'test'
+  ...
+# 6 processes, common overlap 28.5 ms
+# Subtest: concurrent worker processes drain a shared queue with one transaction per operation
+ok 15 - concurrent worker processes drain a shared queue with one transaction per operation
+  ---
+  duration_ms: 914.259443
+  type: 'test'
+  ...
+# 4 processes, common overlap 415.3 ms
+# confirmed per worker: 12,16,3,9
+# Subtest: two service processes receive the same signed request in parallel (overlap not measured), one operation
+ok 16 - two service processes receive the same signed request in parallel (overlap not measured), one operation
+  ---
+  duration_ms: 366.414746
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21030.251635
+
+> tick-entitlements@0.3.0 test:processes
+> node --no-warnings --test test/ledger/processes.test.mjs test/ledger/crash.test.mjs
+
+TAP version 13
+# Subtest: SIGKILL at "claimed": issue then redeem recover to exactly one effect
+ok 1 - SIGKILL at "claimed": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 3174.326154
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "intent": issue then redeem recover to exactly one effect
+ok 2 - SIGKILL at "intent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2832.188949
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "sent": issue then redeem recover to exactly one effect
+ok 3 - SIGKILL at "sent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2676.662238
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "evidence": issue then redeem recover to exactly one effect
+ok 4 - SIGKILL at "evidence": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2667.910385
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+ok 5 - SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2680.048326
+  type: 'test'
+  ...
+# Subtest: SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+ok 6 - SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+  ---
+  duration_ms: 315.645092
+  type: 'test'
+  ...
+# Subtest: a process suspended past its lease is fenced after another takes over
+ok 7 - a process suspended past its lease is fenced after another takes over
+  ---
+  duration_ms: 498.648811
+  type: 'test'
+  ...
+# Subtest: repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+ok 8 - repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+  ---
+  duration_ms: 5665.568206
+  type: 'test'
+  ...
+# seed 48460; 36 SIGKILLs; 12/12 rounds left an operation mid-flight; 220 finished by the last worker
+# Subtest: concurrent processes: cold open of a new database, 10 rounds
+ok 9 - concurrent processes: cold open of a new database, 10 rounds
+  ---
+  duration_ms: 3228.05914
+  type: 'test'
+  ...
+# 10/10 rounds had all 8 processes overlapping
+# Subtest: concurrent processes: identical issue requests create one operation each
+ok 10 - concurrent processes: identical issue requests create one operation each
+  ---
+  duration_ms: 361.268891
+  type: 'test'
+  ...
+# 6 processes, common overlap 54.2 ms
+# Subtest: concurrent processes: one payment, competing recipients, exactly one winner
+ok 11 - concurrent processes: one payment, competing recipients, exactly one winner
+  ---
+  duration_ms: 379.687313
+  type: 'test'
+  ...
+# 6 processes, common overlap 47.6 ms
+# Subtest: concurrent processes: forced voucher id collisions, exactly one winner
+ok 12 - concurrent processes: forced voucher id collisions, exactly one winner
+  ---
+  duration_ms: 489.86492
+  type: 'test'
+  ...
+# 6 processes, common overlap 43.8 ms
+# Subtest: concurrent processes: different signed transactions for one operation, exactly one is kept
+ok 13 - concurrent processes: different signed transactions for one operation, exactly one is kept
+  ---
+  duration_ms: 711.828093
+  type: 'test'
+  ...
+# 6 processes, common overlap 142.5 ms
+# Subtest: concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+ok 14 - concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+  ---
+  duration_ms: 782.601905
+  type: 'test'
+  ...
+# 6 processes, common overlap 22.5 ms
+# Subtest: concurrent worker processes drain a shared queue with one transaction per operation
+ok 15 - concurrent worker processes drain a shared queue with one transaction per operation
+  ---
+  duration_ms: 932.413164
+  type: 'test'
+  ...
+# 4 processes, common overlap 375.9 ms
+# confirmed per worker: 14,12,7,7
+# Subtest: two service processes receive the same signed request in parallel (overlap not measured), one operation
+ok 16 - two service processes receive the same signed request in parallel (overlap not measured), one operation
+  ---
+  duration_ms: 407.211515
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20606.394898
+
+> tick-entitlements@0.3.0 test:processes
+> node --no-warnings --test test/ledger/processes.test.mjs test/ledger/crash.test.mjs
+
+TAP version 13
+# Subtest: SIGKILL at "claimed": issue then redeem recover to exactly one effect
+ok 1 - SIGKILL at "claimed": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 3237.871042
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "intent": issue then redeem recover to exactly one effect
+ok 2 - SIGKILL at "intent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 3001.206144
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "sent": issue then redeem recover to exactly one effect
+ok 3 - SIGKILL at "sent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2735.728805
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "evidence": issue then redeem recover to exactly one effect
+ok 4 - SIGKILL at "evidence": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2646.082558
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+ok 5 - SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2659.398266
+  type: 'test'
+  ...
+# Subtest: SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+ok 6 - SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+  ---
+  duration_ms: 314.255274
+  type: 'test'
+  ...
+# Subtest: a process suspended past its lease is fenced after another takes over
+ok 7 - a process suspended past its lease is fenced after another takes over
+  ---
+  duration_ms: 498.836498
+  type: 'test'
+  ...
+# Subtest: repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+ok 8 - repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+  ---
+  duration_ms: 5668.177612
+  type: 'test'
+  ...
+# seed 69468; 36 SIGKILLs; 12/12 rounds left an operation mid-flight; 225 finished by the last worker
+# Subtest: concurrent processes: cold open of a new database, 10 rounds
+ok 9 - concurrent processes: cold open of a new database, 10 rounds
+  ---
+  duration_ms: 3108.449058
+  type: 'test'
+  ...
+# 10/10 rounds had all 8 processes overlapping
+# Subtest: concurrent processes: identical issue requests create one operation each
+ok 10 - concurrent processes: identical issue requests create one operation each
+  ---
+  duration_ms: 384.346697
+  type: 'test'
+  ...
+# 6 processes, common overlap 73.2 ms
+# Subtest: concurrent processes: one payment, competing recipients, exactly one winner
+ok 11 - concurrent processes: one payment, competing recipients, exactly one winner
+  ---
+  duration_ms: 380.193718
+  type: 'test'
+  ...
+# 6 processes, common overlap 50.7 ms
+# Subtest: concurrent processes: forced voucher id collisions, exactly one winner
+ok 12 - concurrent processes: forced voucher id collisions, exactly one winner
+  ---
+  duration_ms: 419.591341
+  type: 'test'
+  ...
+# 6 processes, common overlap 45.5 ms
+# Subtest: concurrent processes: different signed transactions for one operation, exactly one is kept
+ok 13 - concurrent processes: different signed transactions for one operation, exactly one is kept
+  ---
+  duration_ms: 699.750827
+  type: 'test'
+  ...
+# 6 processes, common overlap 154.0 ms
+# Subtest: concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+ok 14 - concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+  ---
+  duration_ms: 823.130138
+  type: 'test'
+  ...
+# 6 processes, common overlap 18.3 ms
+# Subtest: concurrent worker processes drain a shared queue with one transaction per operation
+ok 15 - concurrent worker processes drain a shared queue with one transaction per operation
+  ---
+  duration_ms: 957.997289
+  type: 'test'
+  ...
+# 4 processes, common overlap 433.3 ms
+# confirmed per worker: 8,11,17,4
+# Subtest: two service processes receive the same signed request in parallel (overlap not measured), one operation
+ok 16 - two service processes receive the same signed request in parallel (overlap not measured), one operation
+  ---
+  duration_ms: 398.530882
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20859.296238
+
+> tick-entitlements@0.3.0 test:processes
+> node --no-warnings --test test/ledger/processes.test.mjs test/ledger/crash.test.mjs
+
+TAP version 13
+# Subtest: SIGKILL at "claimed": issue then redeem recover to exactly one effect
+ok 1 - SIGKILL at "claimed": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 3282.020756
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "intent": issue then redeem recover to exactly one effect
+ok 2 - SIGKILL at "intent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2975.645336
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "sent": issue then redeem recover to exactly one effect
+ok 3 - SIGKILL at "sent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2748.570508
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "evidence": issue then redeem recover to exactly one effect
+ok 4 - SIGKILL at "evidence": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2657.179492
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+ok 5 - SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2667.843686
+  type: 'test'
+  ...
+# Subtest: SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+ok 6 - SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+  ---
+  duration_ms: 382.43221
+  type: 'test'
+  ...
+# Subtest: a process suspended past its lease is fenced after another takes over
+ok 7 - a process suspended past its lease is fenced after another takes over
+  ---
+  duration_ms: 499.935848
+  type: 'test'
+  ...
+# Subtest: repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+ok 8 - repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+  ---
+  duration_ms: 5724.254455
+  type: 'test'
+  ...
+# seed 90572; 36 SIGKILLs; 11/12 rounds left an operation mid-flight; 221 finished by the last worker
+# Subtest: concurrent processes: cold open of a new database, 10 rounds
+ok 9 - concurrent processes: cold open of a new database, 10 rounds
+  ---
+  duration_ms: 3169.471949
+  type: 'test'
+  ...
+# 10/10 rounds had all 8 processes overlapping
+# Subtest: concurrent processes: identical issue requests create one operation each
+ok 10 - concurrent processes: identical issue requests create one operation each
+  ---
+  duration_ms: 355.380714
+  type: 'test'
+  ...
+# 6 processes, common overlap 66.0 ms
+# Subtest: concurrent processes: one payment, competing recipients, exactly one winner
+ok 11 - concurrent processes: one payment, competing recipients, exactly one winner
+  ---
+  duration_ms: 396.453473
+  type: 'test'
+  ...
+# 6 processes, common overlap 58.1 ms
+# Subtest: concurrent processes: forced voucher id collisions, exactly one winner
+ok 12 - concurrent processes: forced voucher id collisions, exactly one winner
+  ---
+  duration_ms: 419.35715
+  type: 'test'
+  ...
+# 6 processes, common overlap 59.6 ms
+# Subtest: concurrent processes: different signed transactions for one operation, exactly one is kept
+ok 13 - concurrent processes: different signed transactions for one operation, exactly one is kept
+  ---
+  duration_ms: 692.592587
+  type: 'test'
+  ...
+# 6 processes, common overlap 136.5 ms
+# Subtest: concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+ok 14 - concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+  ---
+  duration_ms: 824.538333
+  type: 'test'
+  ...
+# 6 processes, common overlap 18.3 ms
+# Subtest: concurrent worker processes drain a shared queue with one transaction per operation
+ok 15 - concurrent worker processes drain a shared queue with one transaction per operation
+  ---
+  duration_ms: 944.737609
+  type: 'test'
+  ...
+# 4 processes, common overlap 409.2 ms
+# confirmed per worker: 1,6,21,12
+# Subtest: two service processes receive the same signed request in parallel (overlap not measured), one operation
+ok 16 - two service processes receive the same signed request in parallel (overlap not measured), one operation
+  ---
+  duration_ms: 387.184869
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21041.318519
