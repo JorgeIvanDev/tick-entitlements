@@ -1,0 +1,119 @@
+2026-12-23T18:20:01.239Z waiting for one payment of at least 10000 testnet satoshis to mmDPfPFELGg86GAF74FSV6RZfgq88Qka71
+2026-12-23T18:31:01.717Z PASS funding: 12000 testnet satoshis received [f353866b941c11c5e62f522c00db4be252ba7205a8d5e6758a43893aaf8c0af4]
+2026-12-23T18:31:02.737Z PASS split funding: ACCEPTED broadcast successful [d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30]
+2026-12-23T18:31:02.745Z PASS forged payment event: HTTP 401
+2026-12-23T18:31:02.747Z PASS signed TEST payment event: recorded (no real payment)
+2026-12-23T18:31:02.753Z PASS reserve issue: HTTP 202
+2026-12-23T18:31:02.755Z PASS same payment used twice: returned the first reservation; no second voucher
+2026-12-23T18:31:06.225Z PASS spend a coin that is not in a block yet: HTTP 409 the coin from d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30 needs 1 confirmation first
+2026-12-23T18:46:20.334Z PASS split funding in a block: verified in block 1776492 (0000000014618b4dc2d845b1b85671886a1d62417049cc1ac27ed5127ef0876b) [d3a85d448ba7b66edbc3ee0783dea15bad7d0e2384b5e82fb7e14b6b816a3d30]
+2026-12-23T18:46:23.916Z PASS submit issue: HTTP 202 [bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552]
+2026-12-23T18:46:24.163Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:46:25.592Z PASS signed TEST payment event: recorded (no real payment)
+2026-12-23T18:46:25.596Z PASS reserve second voucher without a fee: HTTP 202
+2026-12-23T18:46:29.166Z PASS submit second voucher without a fee: HTTP 202 [54f27cc1d834882d95e2de27bce6d3b823d5cacf833933adad79181f56315caf]
+2026-12-23T18:46:29.440Z broadcast 54f27cc1d834882d95e2de27bce6d3b823d5cacf833933adad79181f56315caf: 400 {"detail":"Transaction fee is too low","error":"transaction failed validation","reason":"TX_INVALID (31): GoBDK fail to ValidateTransaction -\u003e TX_POLICY (39): transaction fee is too low -\u003e TX_POLICY (39): insufficient-fee","status":465,"title":"Fee too low","txid":"54f27cc1d834882d95e2de27bce6d3b823d5cacf833933adad79181f56315caf","type":"https://bitcoin-sv.github.io/arc/#/errors?id=_465"…
+2026-12-23T18:46:31.631Z PASS the second voucher is stuck: sent without a fee; first reply: 400 {"detail":"Transaction fee is too low","error":"transaction failed validation","reason":"TX_INVALID (31): GoBDK fail to ValidateTransaction -\u003e TX_POLICY (39): transaction fee is too low -\u003e TX_POLICY (39): insufficient-fee","status":465,"title":"Fee too low","txid":"54f27cc1d834882d95e2; status now: REJECTED [54f27cc1d834882d95e2de27bce6d3b823d5cacf833933adad79181f56315caf]
+2026-12-23T18:46:35.178Z PASS submit release for the second voucher: HTTP 202 still locked until a block proves which one won [7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0]
+2026-12-23T18:46:35.181Z PASS reissue before the release is in a block: returned the stuck reservation; no second voucher
+2026-12-23T18:46:37.567Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:46:40.425Z issue $25.00 voucher to alice: unknown
+2026-12-23T18:47:45.748Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:48:09.611Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:49:20.949Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:49:44.837Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:50:51.427Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:51:23.346Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:52:23.932Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:52:47.749Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:53:54.903Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:54:18.739Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:55:38.764Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:56:02.633Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:57:17.736Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:57:44.134Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T18:59:12.181Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T18:59:43.448Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T19:01:18.545Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T19:02:02.426Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T19:03:06.203Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T19:03:37.457Z broadcast 7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0: ACCEPTED broadcast successful
+2026-12-23T19:05:27.870Z broadcast bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552: ACCEPTED broadcast successful
+2026-12-23T19:07:30.675Z issue $25.00 voucher to alice: confirmed
+2026-12-23T19:07:30.675Z PASS issue $25.00 voucher to alice: verified in block 1776494 (000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1) [bccb1b12a6b06b01ac0ad8312b1bb1a2e6193d3a495c0b130ca60625e2ea5552]
+2026-12-23T19:07:30.676Z release of the second voucher: conflict
+2026-12-23T19:07:30.676Z PASS release of the second voucher: verified in block 1776494 (000000003cf02a0c5e895587fa8e960f89aea1c69f141c3d85cb7f84d84fe6c1) [7b2223c3ee92b5457c21d9ce4c12855a115606e7fa6aec761266a2b5c904f1e0]
+2026-12-23T19:07:30.680Z PASS reserve reissue for the same payment: HTTP 202
+2026-12-23T19:07:34.220Z PASS submit reissue for the same payment: HTTP 202 [772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32]
+2026-12-23T19:07:34.220Z PASS reissue has a new voucher id: 34cf4c2b58742bdbdadc4c9f7ce350a7
+2026-12-23T19:07:34.526Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:07:35.972Z PASS eve asks for alice's voucher: HTTP 409 unauthorized owner
+2026-12-23T19:07:35.986Z PASS reserve transfer without a fee: HTTP 202
+2026-12-23T19:07:39.524Z PASS submit transfer without a fee: HTTP 202 [e446940153a77c8f709c8630112f763bc7016d5571550d27b2e378bf9d350fad]
+2026-12-23T19:07:39.677Z broadcast e446940153a77c8f709c8630112f763bc7016d5571550d27b2e378bf9d350fad: 400 {"detail":"Transaction fee is too low","error":"transaction failed validation","reason":"TX_INVALID (31): GoBDK fail to ValidateTransaction -\u003e TX_POLICY (39): transaction fee is too low -\u003e TX_POLICY (39): insufficient-fee","status":465,"title":"Fee too low","txid":"e446940153a77c8f709c8630112f763bc7016d5571550d27b2e378bf9d350fad","type":"https://bitcoin-sv.github.io/arc/#/errors?id=_465"…
+2026-12-23T19:07:42.577Z PASS alice's transfer is stuck: sent without a fee; first reply: 400 {"detail":"Transaction fee is too low","error":"transaction failed validation","reason":"TX_INVALID (31): GoBDK fail to ValidateTransaction -\u003e TX_POLICY (39): transaction fee is too low -\u003e TX_POLICY (39): insufficient-fee","status":465,"title":"Fee too low","txid":"e446940153a77c8f709c; status now: REJECTED [e446940153a77c8f709c8630112f763bc7016d5571550d27b2e378bf9d350fad]
+2026-12-23T19:07:46.104Z PASS submit release for alice's transfer: HTTP 202 still locked until a block proves which one won [4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef]
+2026-12-23T19:07:46.109Z PASS use the voucher before the release is in a block: HTTP 409 voucher has an operation in flight
+2026-12-23T19:07:51.897Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:07:55.452Z release of alice's transfer: unknown
+2026-12-23T19:08:19.144Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:08:49.128Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:09:26.505Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:09:50.987Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:10:18.369Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:10:42.733Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:11:07.193Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:11:31.612Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:12:21.663Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:12:48.860Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:13:18.698Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:13:51.186Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:14:15.797Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:14:43.033Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:15:07.488Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:15:31.940Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:16:04.643Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:16:31.853Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:17:01.703Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:17:33.694Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:18:00.931Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:18:28.186Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:19:06.880Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:19:31.341Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:19:56.103Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:20:38.151Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:21:05.462Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:21:32.697Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:22:02.594Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:22:52.556Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:23:19.749Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:24:14.388Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:24:55.936Z broadcast 772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32: ACCEPTED broadcast successful
+2026-12-23T19:25:43.319Z broadcast 4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef: ACCEPTED broadcast successful
+2026-12-23T19:26:10.534Z release of alice's transfer: conflict
+2026-12-23T19:26:10.534Z PASS release of alice's transfer: verified in block 1776495 (00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923) [4f85ed9453118bcfda6d0e51b44406034d452d31508204c33109683900efaeef]
+2026-12-23T19:26:13.921Z reissue $25.00 voucher to alice: confirmed
+2026-12-23T19:26:13.921Z PASS reissue $25.00 voucher to alice: verified in block 1776495 (00000000199c01882a462c642900a21ae99358d7453f0bf457435dc41cb3f923) [772dac16a480396934ebcff9cdf59d65481b68aa0a715286abe1f9949d172f32]
+2026-12-23T19:26:13.921Z PASS the released voucher is still alice's and usable: unchanged
+2026-12-23T19:26:13.927Z PASS reserve transfer: HTTP 202
+2026-12-23T19:26:13.931Z PASS eve submits a theft for alice's transfer: HTTP 409 input 0 signature is invalid
+2026-12-23T19:26:20.118Z PASS submit transfer: HTTP 202 [05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce]
+2026-12-23T19:26:20.400Z broadcast 05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce: ACCEPTED broadcast successful
+2026-12-23T19:26:22.877Z eve broadcasts a theft directly; first reply: 400 {"detail":"Transaction unlocking scripts are invalid","error":"transaction failed validation","reason":"TX_INVALID (31): GoBDK fail to ValidateTransaction -\u003e TX_INVALID (31): Signature must be zero for failed CHECK(MULTI)SIG operation","status":461,"title":"Malformed transaction","txid":"dddd4a77f0c516b9608530e1eb6b7beafa57e3e480fdf1251f9956765cb62c4d","type":"https://bitcoin-sv.github.io/arc…
+2026-12-23T19:26:22.878Z transfer alice -> bob: unknown
+2026-12-23T19:46:30.698Z transfer alice -> bob: confirmed
+2026-12-23T19:46:30.698Z PASS transfer alice -> bob: verified in block 1776496 (00000000677e2958b74d661dcdfa8fa8d5ee6139cd1d383fba67a583c5b72ed6) [05f11f97346fe0c304bf0fb05660a6801946fe38546461e3ad4135b34e7135ce]
+2026-12-23T19:46:31.478Z PASS eve broadcasts a theft directly: never mined: alice's transfer spent the same output. First reply: refused (400); later: REJECTED [dddd4a77f0c516b9608530e1eb6b7beafa57e3e480fdf1251f9956765cb62c4d]
+2026-12-23T19:46:31.483Z PASS alice spends the voucher again: HTTP 409 stale or inactive voucher
+2026-12-23T19:46:31.485Z PASS merchant redeems without bob: HTTP 401 missing signer
+2026-12-23T19:46:31.488Z PASS reserve redemption: HTTP 202
+2026-12-23T19:46:37.695Z PASS submit redemption: HTTP 202 [5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f]
+2026-12-23T19:46:37.698Z PASS reopen the ledger: the submitted redemption survived
+2026-12-23T19:46:37.998Z broadcast 5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f: ACCEPTED broadcast successful
+2026-12-23T19:46:38.734Z redeem at the merchant: unknown
+2026-12-23T19:51:24.288Z redeem at the merchant: confirmed
+2026-12-23T19:51:24.288Z PASS redeem at the merchant: verified in block 1776497 (000000000049561dae93f41adce78b896d65850e668dcca7c9c64617d29af49e) [5dd41236a2912851e12303cf9334801632baeddcaa03d71a39d272fe065d539f]
+2026-12-23T19:51:24.293Z PASS second redemption: HTTP 409 stale or inactive voucher
+2026-12-23T19:51:30.091Z FAIL all block proofs re-verified: 2 invalid
+2026-12-23T19:51:32.870Z PASS independent replay from the explorer: first voucher redeemed, reissued voucher active; the ledger and the chain both say 2500 cents outstanding
+2026-12-23T19:51:32.871Z evidence written; all passed: false
