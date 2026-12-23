@@ -58,7 +58,9 @@ await check('an unspent coin is listed at its address', async () => {
       if (!owner || (await json(`tx/${id}/${vout}/spent`)).status !== 404) continue;
       const address = encodeTestnetAddress(owner, nodeCrypto.sha256), coins = await client.utxos(address);
       if (coins.some((c) => c.txid === id && c.vout === vout && c.satoshis === Number(out.satoshis))) return `${id}:${vout} at ${address}, one of ${coins.length}`;
-      if (coins.length < 1000) throw new Error(`${id}:${vout} is unspent but missing from ${address}`); // busier addresses are paged
+      // Two misses are fine: a list cut off at 1,000 or more entries, and a coin that is being spent right now.
+      const all = ((await json(`address/${address}/unspent/all`)).body as { result?: { tx_hash: string; tx_pos: number; isSpentInMempoolTx?: boolean }[] | null }).result ?? [];
+      if (all.length < 1000 && !all.some((c) => c.tx_hash === id && c.tx_pos === vout && c.isSpentInMempoolTx)) throw new Error(`${id}:${vout} is unspent but missing from ${address}, which lists ${all.length}`);
     }
   }
   throw new Error('no unspent coin in the sampled block; run the probe again');
