@@ -20,7 +20,7 @@ const submitTransfer = (w, v, to, idem) => w.submit(w.store.reserveTransfer(v.ow
 test('settles on its own, freezes a voucher whose block is reorganized away, and thaws it once mined again', async (t) => {
   const w = world(t);
   await beside(w, {}, async ({ events }) => {
-    const op = w.prepare(1), voucher = () => w.store.voucher(op.voucher_id);
+    const op = await w.prepare(1), voucher = () => w.store.voucher(op.voucher_id);
     await until('the issue settles', () => w.store.operation(op.id).state === 'confirmed');
     const first = JSON.parse(w.store.operation(op.id).evidence).blockHash;
     w.chain.reorgTip();
@@ -30,7 +30,7 @@ test('settles on its own, freezes a voucher whose block is reorganized away, and
     await until('the voucher is usable again', () => voucher().frozen === 0);
     assert.notEqual(JSON.parse(w.store.operation(op.id).evidence).blockHash, first);
     assert.ok(events.some((e) => e.kind === 'audit' && e.result.renewed.includes(op.id)));
-    submitTransfer(w, voucher(), w.k.bob, 'after');
+    await submitTransfer(w, voucher(), w.k.bob, 'after');
     await until('the transfer settles', () => voucher().owner === pub(w.k.bob));
   });
   const names = w.store.events(history(w, history(w, w.store.db.prepare('SELECT id FROM vouchers').get().id)[0].voucher_id)[0].id).map((e) => e.event);
@@ -39,7 +39,7 @@ test('settles on its own, freezes a voucher whose block is reorganized away, and
 
 test('a voucher thaws only when every step of its history is proven again', async (t) => {
   const w = world(t), v = await w.move(await w.issued(1), w.k.bob), [issue, transfer] = history(w, v.id), frozen = () => w.store.voucher(v.id).frozen, renew = (op) => w.store.renewProof(op.id, evidenceFor(w, op).proof, w.chain.headers, 1);
-  w.chain.reorgTip(); w.chain.reorgTip();
+  w.undo(issue.id);
   assert.equal((await w.store.auditProofs(w.chain.headers, 1)).length, 2); assert.equal(frozen(), 1);
   w.chain.mine();
   assert.equal((await renew(transfer)).proof_ok, 1); assert.equal(frozen(), 1);
@@ -71,7 +71,7 @@ test('an explorer outage freezes nothing and loses nothing; work resumes when it
   const gate = (f) => (...a) => { if (down) throw Error('explorer offline'); return f(...a); };
   const chain = { broadcast: (raw) => w.chain.broadcast(raw), evidence: gate((raw) => w.chain.evidence(raw)), headers: { headerAt: gate(w.chain.headers.headerAt), tipHeight: w.chain.headers.tipHeight } }; // the tip is known, but no block can be read
   await beside(w, { chain }, async ({ events }) => {
-    const op = w.prepare(2);
+    const op = await w.prepare(2);
     await until('both loops have met the outage', () => ['settle', 'audit'].every((k) => events.filter((e) => e.kind === k && /explorer offline/.test(e.result.error)).length > 2));
     assert.equal(w.store.operation(op.id).state, 'unknown'); assert.equal(w.store.voucher(old.id).frozen, 0);
     down = false;
@@ -85,7 +85,7 @@ test('a slow audit does not hold up settlement', async (t) => {
   const chain = { broadcast: (raw) => w.chain.broadcast(raw), evidence: (raw) => w.chain.evidence(raw), headers: { headerAt: async (h) => { if (++calls === 1) await held; return w.chain.headers.headerAt(h); }, tipHeight: () => w.chain.headers.tipHeight() } };
   await beside(w, { chain }, async ({ events }) => {
     await until('the audit is waiting for a block', () => calls === 1);
-    const op = w.prepare(2); await until('the operation settles meanwhile', () => w.store.operation(op.id).state === 'confirmed');
+    const op = await w.prepare(2); await until('the operation settles meanwhile', () => w.store.operation(op.id).state === 'confirmed');
     assert.equal(events.some((e) => e.kind === 'audit'), false); release();
     await until('the audit finishes', () => events.some((e) => e.kind === 'audit'));
   });
@@ -94,7 +94,7 @@ test('a slow audit does not hold up settlement', async (t) => {
 test('it stops when told to, and a database failure ends it with an error instead of silence', async (t) => {
   const w = world(t);
   await beside(w, { idleMs: 60_000, auditMs: 60_000 }, async ({ stop, done }) => { await pause(20); const began = Date.now(); stop.abort(); await done; assert.ok(Date.now() - began < 2000); });
-  const op = w.prepare(1); await pause(20); assert.equal(w.store.operation(op.id).state, 'prepared');
+  const op = await w.prepare(1); await pause(20); assert.equal(w.store.operation(op.id).state, 'prepared');
   await runWorker({ store: w.store, chain: w.chain, worker: 'late', signal: AbortSignal.abort() }); assert.equal(w.store.operation(op.id).state, 'prepared');
   for (const over of [{ auditMs: Infinity }, { idleMs: -1 }, { retryMs: NaN }, { auditRetryMs: 2 ** 31 }]) await assert.rejects(runWorker({ store: w.store, chain: w.chain, worker: 'x', signal: AbortSignal.abort(), ...over }), /invalid interval/);
   const second = new Store(w.path, { network: 'simulation' });
@@ -111,7 +111,7 @@ test('a voucher that stays frozen does not keep the explorer busy: audits rest a
 test('a failure in one loop stops both', async (t) => {
   const w = world(t); let audits = 0;
   const done = runWorker({ store: w.store, chain: w.chain, worker: 'one', signal: new AbortController().signal, idleMs: 2, auditMs: 2, onEvent: (e) => { if (e.kind === 'audit' && ++audits === 2) throw Error('the log is full'); } });
-  await assert.rejects(done, /the log is full/); const op = w.prepare(1); await pause(30); assert.equal(w.store.operation(op.id).state, 'prepared');
+  await assert.rejects(done, /the log is full/); const op = await w.prepare(1); await pause(30); assert.equal(w.store.operation(op.id).state, 'prepared');
 });
 
 test('a slow audit cannot undo a proof that another worker renewed meanwhile', async (t) => {
@@ -123,11 +123,11 @@ test('a slow audit cannot undo a proof that another worker renewed meanwhile', a
 });
 
 test('an audit fetches each block once and leaves deeply buried ones alone, but always re-checks a frozen voucher', async (t) => {
-  const w = world(t), a = await w.issued(1), b = await w.issued(2), fetched = [], headers = { headerAt: (h) => { fetched.push(h); return w.chain.headers.headerAt(h); }, tipHeight: () => w.chain.headers.tipHeight() };
+  const w = world(t), a = await w.issued(1), b = await w.issued(2), fetched = [], at = (v) => JSON.parse(history(w, v.id)[0].evidence).height, headers = { headerAt: (h) => { fetched.push(h); return w.chain.headers.headerAt(h); }, tipHeight: () => w.chain.headers.tipHeight() };
   const audit = async (depth) => { fetched.length = 0; await w.store.auditProofs(headers, 1, depth); return [...fetched]; };
-  w.chain.reorgTip(); w.chain.reorgTip(); w.chain.mine(); // both issues are now in block 0
-  assert.deepEqual((await auditOnce({ store: w.store, chain: w.chain })).renewed.length, 2); assert.deepEqual(await audit(), [0]);
-  const c = await w.issued(3); assert.deepEqual(await audit(1), [1]); assert.deepEqual(await audit(2), [0, 1]);
+  w.undo(history(w, a.id)[0].id); w.chain.mine(); // both issues are now in one block
+  assert.deepEqual((await auditOnce({ store: w.store, chain: w.chain })).renewed.length, 2); assert.deepEqual(await audit(), [at(a)]);
+  const c = await w.issued(3), deep = at(c) - at(a) + 1; assert.deepEqual(await audit(deep - 1), [at(c)]); assert.deepEqual(await audit(deep), [at(a), at(c)]);
   w.store.db.prepare('UPDATE operations SET proof_ok=0 WHERE voucher_id=?').run(a.id); w.store.db.prepare('UPDATE vouchers SET frozen=1 WHERE id=?').run(a.id);
-  assert.deepEqual(await audit(1), [0, 1]); assert.deepEqual([a, b, c].map((v) => w.store.voucher(v.id).frozen), [0, 0, 0]);
+  assert.deepEqual(await audit(1), [at(a), at(c)]); assert.deepEqual([a, b, c].map((v) => w.store.voucher(v.id).frozen), [0, 0, 0]);
 });

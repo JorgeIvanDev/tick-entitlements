@@ -1,10 +1,10 @@
 // Checks the live BSV testnet services the ledger depends on. Needs no coins and no stored keys; the
-// only thing it sends is one made-up transaction that no node can accept.
+// only things it sends are two made-up transactions that no node can accept.
 //   TICK_NETWORK=test node dist/cli/probe.js
 import { Transaction } from '@bsv/sdk';
 import { testnetLedgerChain } from '../chain/ledger-chain.js';
 import { politeFetch } from '../chain/polite-fetch.js';
-import { TestnetKey, buildSplitTx } from '../chain/sdk.js';
+import { TestnetKey, buildReleaseTx, buildSplitTx } from '../chain/sdk.js';
 import { TestnetClient } from '../chain/testnet.js';
 import { bytesToHex, hexToBytes } from '../protocol/bytes.js';
 import { nodeCrypto } from '../crypto/node.js';
@@ -58,7 +58,9 @@ await check('an unspent coin is listed at its address', async () => {
       if (!owner || (await json(`tx/${id}/${vout}/spent`)).status !== 404) continue;
       const address = encodeTestnetAddress(owner, nodeCrypto.sha256), coins = await client.utxos(address);
       if (coins.some((c) => c.txid === id && c.vout === vout && c.satoshis === Number(out.satoshis))) return `${id}:${vout} at ${address}, one of ${coins.length}`;
-      if (coins.length < 1000) throw new Error(`${id}:${vout} is unspent but missing from ${address}`); // busier addresses are paged
+      // Two misses are fine: a list cut off at 1,000 or more entries, and a coin that is being spent right now.
+      const all = ((await json(`address/${address}/unspent/all`)).body as { result?: { tx_hash: string; tx_pos: number; isSpentInMempoolTx?: boolean }[] | null }).result ?? [];
+      if (all.length < 1000 && !all.some((c) => c.tx_hash === id && c.tx_pos === vout && c.isSpentInMempoolTx)) throw new Error(`${id}:${vout} is unspent but missing from ${address}, which lists ${all.length}`);
     }
   }
   throw new Error('no unspent coin in the sampled block; run the probe again');
@@ -78,4 +80,14 @@ const reply = await client.broadcast(spend);
 console.log('INFO broadcaster reply to an unfundable transaction:', JSON.stringify(reply));
 await new Promise((r) => setTimeout(r, 15_000));
 console.log('INFO its status 15 seconds later:', JSON.stringify(await client.broadcastStatus(spend.id('hex'))).slice(0, 500));
+// The same made-up coin, spent without a fee. If only this one is refused, the fee is the reason, and
+// that is how a transaction gets stuck in a ledger run.
+const free = await buildReleaseTx({ owner: nobody, input: { sourceTransaction: Transaction.fromHex(bytesToHex(madeUp.raw)), vout: 0 }, feeRate: 0 });
+console.log('INFO broadcaster reply without a fee:', JSON.stringify(await client.broadcast(free)));
+await new Promise((r) => setTimeout(r, 15_000));
+console.log('INFO its status 15 seconds later:', JSON.stringify(await client.broadcastStatus(free.id('hex'))).slice(0, 500));
+for (const path of ['policy', 'v1/policy']) {
+  const r = await fetch(assertTestnetEndpoint(`${TESTNET_ENDPOINTS.broadcaster}/${path}`)).then(async (x) => `HTTP ${x.status} ${(await x.text()).slice(0, 300)}`, (e: Error) => e.message);
+  console.log(`INFO broadcaster ${path}:`, r);
+}
 process.exitCode = failed ? 1 : 0;

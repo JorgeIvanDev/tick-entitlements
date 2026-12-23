@@ -1,9 +1,10 @@
 name: Testnet lifecycle (manual)
 
 # Manual only, BSV TESTNET only.
-#   ledger: issue, transfer and redeem through the durable ledger. Creates throwaway keys on the
-#           runner, prints an address, waits for faucet coins, then runs. Needs NO secret. The keys
-#           are deleted with the runner and never uploaded; leftover test coins are lost.
+#   ledger: issue, transfer and redeem through the durable ledger, and release two stuck transactions.
+#           Creates throwaway keys on the runner, prints an address, waits for faucet coins, then runs.
+#           Needs NO secret. The keys are deleted with the runner and never uploaded; leftover test
+#           coins are lost.
 #   probe:  checks the live testnet services and the browser demo's relay. Needs no coins or stored keys;
 #           moves no coins. Replays the voucher recorded in docs/evidence through a fresh ledger.
 #   status: addresses and balance for the TICK_TESTNET_KEYS secret (docs/TESTNET-RUNBOOK.md).
@@ -59,7 +60,7 @@ jobs:
         if: inputs.mode == 'ledger'
         env:
           TICK_KEY_FILE: ${{ runner.temp }}/keys/testnet-keys.json
-          TICK_FUNDING_MINUTES: '225'
+          TICK_FUNDING_MINUTES: '180'
           TICK_SETTLE_MINUTES: '170'
           TICK_TOTAL_MINUTES: '340'
         run: set -o pipefail && TICK_NETWORK=test node --no-warnings dist/cli/ledger-lifecycle.js 2>&1 | tee evidence/ledger-run.log
