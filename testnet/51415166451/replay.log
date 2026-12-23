@@ -1,0 +1,19 @@
+2026-12-23T19:11:00.314Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T19:11:05.315Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T19:11:10.283Z worker settle: {"id":"abb7582957965e1f4780654f5118de9f","state":"confirmed"}
+2026-12-23T19:11:10.465Z PASS issue $25.00 voucher to alice: settled in the recorded block
+2026-12-23T19:11:12.537Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T19:11:28.488Z worker settle: {"id":"e3cd1414d36ca887890066c3e0fe007e","state":"confirmed"}
+2026-12-23T19:11:28.497Z PASS transfer alice -> bob: settled in the recorded block
+2026-12-23T19:11:56.267Z worker audit: {"renewed":[],"unproven":[],"error":"audit incomplete: 1 of 1 operations could not be checked: explorer returned HTTP 429"}
+2026-12-23T19:12:09.429Z worker settle: {"id":"3c49a7dc6bb796ab04dcecee68f546c1","state":"confirmed"}
+2026-12-23T19:12:09.465Z PASS redeem at the merchant: settled in the recorded block
+2026-12-23T19:12:53.991Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T19:13:17.877Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T19:13:17.987Z PASS an audit finds every block proof valid
+2026-12-23T19:13:40.127Z worker audit: {"renewed":["e3cd1414d36ca887890066c3e0fe007e"],"unproven":[]}
+2026-12-23T19:13:40.245Z PASS a wrong block is noticed and the real one is found again
+2026-12-23T19:14:02.090Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T19:14:14.692Z worker audit: {"renewed":[],"unproven":[]}
+2026-12-23T19:14:14.747Z PASS the next audit is clean
+2026-12-23T19:14:14.748Z replay passed
