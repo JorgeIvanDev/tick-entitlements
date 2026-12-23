@@ -1,0 +1,624 @@
+
+> tick-entitlements@0.3.0 test:ledger
+> node --no-warnings --test test/ledger/*.test.mjs
+
+TAP version 13
+# Subtest: a fee coin nobody can find is refused, and the voucher is not locked by it
+ok 1 - a fee coin nobody can find is refused, and the voucher is not locked by it
+  ---
+  duration_ms: 85.519722
+  type: 'test'
+  ...
+# Subtest: the same transaction is accepted once its coin is in a block with enough confirmations
+ok 2 - the same transaction is accepted once its coin is in a block with enough confirmations
+  ---
+  duration_ms: 94.881169
+  type: 'test'
+  ...
+# Subtest: an issue's anchor and the coins of a redemption or a release are checked in the same way
+ok 3 - an issue's anchor and the coins of a redemption or a release are checked in the same way
+  ---
+  duration_ms: 89.806907
+  type: 'test'
+  ...
+# Subtest: if the chain cannot be read, or answers with a proof that does not hold, nothing is decided
+ok 4 - if the chain cannot be read, or answers with a proof that does not hold, nothing is decided
+  ---
+  duration_ms: 213.245031
+  type: 'test'
+  ...
+# Subtest: a fee below the minimum is refused; one that just meets it is accepted
+ok 5 - a fee below the minimum is refused; one that just meets it is accepted
+  ---
+  duration_ms: 208.860395
+  type: 'test'
+  ...
+# Subtest: someone else's made-up coin cannot be used to lock a voucher, however it is presented
+ok 6 - someone else's made-up coin cannot be used to lock a voucher, however it is presented
+  ---
+  duration_ms: 79.442004
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "claimed": issue then redeem recover to exactly one effect
+ok 7 - SIGKILL at "claimed": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2892.028547
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "intent": issue then redeem recover to exactly one effect
+ok 8 - SIGKILL at "intent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2808.923741
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "sent": issue then redeem recover to exactly one effect
+ok 9 - SIGKILL at "sent": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2620.738319
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "evidence": issue then redeem recover to exactly one effect
+ok 10 - SIGKILL at "evidence": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2602.394905
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+ok 11 - SIGKILL at "reconcile:in-tx": issue then redeem recover to exactly one effect
+  ---
+  duration_ms: 2661.241236
+  type: 'test'
+  ...
+# Subtest: SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+ok 12 - SIGKILL inside the reservation or submission transaction leaves nothing behind; retry succeeds
+  ---
+  duration_ms: 256.007248
+  type: 'test'
+  ...
+# Subtest: a process suspended past its lease is fenced after another takes over
+ok 13 - a process suspended past its lease is fenced after another takes over
+  ---
+  duration_ms: 508.396282
+  type: 'test'
+  ...
+# Subtest: repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+ok 14 - repeated random SIGKILL of three concurrent workers never duplicates or loses an issue
+  ---
+  duration_ms: 5001.436678
+  type: 'test'
+  ...
+# seed 232094; 36 SIGKILLs; 12/12 rounds left an operation mid-flight; 192 finished by the last worker
+# Subtest: live testnet: every transaction id and block proof verifies
+ok 15 - live testnet: every transaction id and block proof verifies
+  ---
+  duration_ms: 3.462972
+  type: 'test'
+  ...
+# Subtest: live testnet: the TICK1 rules replay issue, transfer and redeem, and nothing is left outstanding
+ok 16 - live testnet: the TICK1 rules replay issue, transfer and redeem, and nothing is left outstanding
+  ---
+  duration_ms: 6.484179
+  type: 'test'
+  ...
+# Subtest: live testnet: changing one byte of the real transfer or its proof is refused
+ok 17 - live testnet: changing one byte of the real transfer or its proof is refused
+  ---
+  duration_ms: 2.920006
+  type: 'test'
+  ...
+# Subtest: concurrent processes: cold open of a new database, 10 rounds
+ok 18 - concurrent processes: cold open of a new database, 10 rounds
+  ---
+  duration_ms: 2700.629671
+  type: 'test'
+  ...
+# 10/10 rounds had all 8 processes overlapping
+# Subtest: concurrent processes: identical issue requests create one operation each
+ok 19 - concurrent processes: identical issue requests create one operation each
+  ---
+  duration_ms: 359.925001
+  type: 'test'
+  ...
+# 6 processes, common overlap 71.4 ms
+# Subtest: concurrent processes: one payment, competing recipients, exactly one winner
+ok 20 - concurrent processes: one payment, competing recipients, exactly one winner
+  ---
+  duration_ms: 343.149968
+  type: 'test'
+  ...
+# 6 processes, common overlap 59.1 ms
+# Subtest: concurrent processes: forced voucher id collisions, exactly one winner
+ok 21 - concurrent processes: forced voucher id collisions, exactly one winner
+  ---
+  duration_ms: 468.99937
+  type: 'test'
+  ...
+# 6 processes, common overlap 47.1 ms
+# Subtest: concurrent processes: different signed transactions for one operation, exactly one is kept
+ok 22 - concurrent processes: different signed transactions for one operation, exactly one is kept
+  ---
+  duration_ms: 505.874058
+  type: 'test'
+  ...
+# 6 processes, common overlap 83.3 ms
+# Subtest: concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+ok 23 - concurrent processes: transfer versus redeem of one voucher, one winner, no lost value
+  ---
+  duration_ms: 614.436778
+  type: 'test'
+  ...
+# 6 processes, common overlap 35.4 ms
+# Subtest: concurrent worker processes drain a shared queue with one transaction per operation
+ok 24 - concurrent worker processes drain a shared queue with one transaction per operation
+  ---
+  duration_ms: 737.378837
+  type: 'test'
+  ...
+# 4 processes, common overlap 367.9 ms
+# confirmed per worker: 6,12,9,13
+# Subtest: two service processes receive the same signed request in parallel (overlap not measured), one operation
+ok 25 - two service processes receive the same signed request in parallel (overlap not measured), one operation
+  ---
+  duration_ms: 281.118037
+  type: 'test'
+  ...
+# Subtest: real two-transaction block: merkle root matches from both leaves
+ok 26 - real two-transaction block: merkle root matches from both leaves
+  ---
+  duration_ms: 1.636147
+  type: 'test'
+  ...
+# Subtest: real testnet genesis proof accepted; tampering, mainnet and weak work refused
+ok 27 - real testnet genesis proof accepted; tampering, mainnet and weak work refused
+  ---
+  duration_ms: 1.069897
+  type: 'test'
+  ...
+# Subtest: 64-byte transactions and duplicate inputs are refused
+ok 28 - 64-byte transactions and duplicate inputs are refused
+  ---
+  duration_ms: 0.7919
+  type: 'test'
+  ...
+# Subtest: stuck transfer: the fee payer releases it, and only the block proof frees the voucher
+ok 29 - stuck transfer: the fee payer releases it, and only the block proof frees the voucher
+  ---
+  duration_ms: 188.79791
+  type: 'test'
+  ...
+# Subtest: stuck redemption: released by the merchant, then redeemed normally
+ok 30 - stuck redemption: released by the merchant, then redeemed normally
+  ---
+  duration_ms: 170.695188
+  type: 'test'
+  ...
+# Subtest: stuck issue: after its release is mined, the paid customer is reissued exactly once
+ok 31 - stuck issue: after its release is mined, the paid customer is reissued exactly once
+  ---
+  duration_ms: 98.077751
+  type: 'test'
+  ...
+# Subtest: if the original is mined after all, it wins: the voucher moves and the release changes nothing
+ok 32 - if the original is mined after all, it wins: the voucher moves and the release changes nothing
+  ---
+  duration_ms: 134.127746
+  type: 'test'
+  ...
+# Subtest: once released, the ledger sends the release and never the original again
+ok 33 - once released, the ledger sends the release and never the original again
+  ---
+  duration_ms: 105.301096
+  type: 'test'
+  ...
+# Subtest: a release that gets stuck can be followed by another; both are kept
+ok 34 - a release that gets stuck can be followed by another; both are kept
+  ---
+  duration_ms: 117.04768
+  type: 'test'
+  ...
+# Subtest: a release is refused if it could touch a voucher, another operation, or is not properly signed
+ok 35 - a release is refused if it could touch a voucher, another operation, or is not properly signed
+  ---
+  duration_ms: 201.324526
+  type: 'test'
+  ...
+# Subtest: a release needs an operation that is waiting for the network; repeating it is harmless
+ok 36 - a release needs an operation that is waiting for the network; repeating it is harmless
+  ---
+  duration_ms: 74.726581
+  type: 'test'
+  ...
+# Subtest: a transfer or redemption without a separate fee input is refused, because nothing could release it
+ok 37 - a transfer or redemption without a separate fee input is refused, because nothing could release it
+  ---
+  duration_ms: 57.784046
+  type: 'test'
+  ...
+# Subtest: over HTTP: a stranger cannot release, the fee payer can, and no body causes a 500
+ok 38 - over HTTP: a stranger cannot release, the fee payer can, and no body causes a 500
+  ---
+  duration_ms: 234.850659
+  type: 'test'
+  ...
+# Subtest: operators can see what is stuck, why, and whether a release is under way
+ok 39 - operators can see what is stuck, why, and whether a release is under way
+  ---
+  duration_ms: 88.459493
+  type: 'test'
+  ...
+# Subtest: retries slow down with age, but a release is sent at once
+ok 40 - retries slow down with age, but a release is sent at once
+  ---
+  duration_ms: 74.313931
+  type: 'test'
+  ...
+# Subtest: if the block that released an issue is undone, the reissued voucher freezes until the proof holds again
+ok 41 - if the block that released an issue is undone, the reissued voucher freezes until the proof holds again
+  ---
+  duration_ms: 106.091287
+  type: 'test'
+  ...
+# Subtest: if the block that released a transfer is undone, the voucher freezes only while it has not moved on
+ok 42 - if the block that released a transfer is undone, the voucher freezes only while it has not moved on
+  ---
+  duration_ms: 145.382902
+  type: 'test'
+  ...
+# Subtest: while the block that ruled out a voucher is undone, its payment cannot be reissued
+ok 43 - while the block that ruled out a voucher is undone, its payment cannot be reissued
+  ---
+  duration_ms: 122.107796
+  type: 'test'
+  ...
+# Subtest: a reissue reserved before the block was undone cannot be submitted until the release is proven again
+ok 44 - a reissue reserved before the block was undone cannot be submitted until the release is proven again
+  ---
+  duration_ms: 66.709889
+  type: 'test'
+  ...
+# Subtest: a reissue already on its way when the block is undone arrives frozen, and thaws with the release
+ok 45 - a reissue already on its way when the block is undone arrives frozen, and thaws with the release
+  ---
+  duration_ms: 60.67565
+  type: 'test'
+  ...
+# Subtest: if the stuck transaction is mined after all, nothing is reissued and a person is asked
+ok 46 - if the stuck transaction is mined after all, nothing is reissued and a person is asked
+  ---
+  duration_ms: 94.179264
+  type: 'test'
+  ...
+# Subtest: if a third transaction takes the place of the release, that is not an error but it settles nothing
+ok 47 - if a third transaction takes the place of the release, that is not an error but it settles nothing
+  ---
+  duration_ms: 36.381918
+  type: 'test'
+  ...
+# Subtest: a transfer that went through settles the doubt about an earlier released one
+ok 48 - a transfer that went through settles the doubt about an earlier released one
+  ---
+  duration_ms: 66.649082
+  type: 'test'
+  ...
+# Subtest: if nodes drop a transaction whose block was undone, the audit sends the same bytes again
+ok 49 - if nodes drop a transaction whose block was undone, the audit sends the same bytes again
+  ---
+  duration_ms: 78.862273
+  type: 'test'
+  ...
+# Subtest: a version 2 database is upgraded in place and keeps its contents
+ok 50 - a version 2 database is upgraded in place and keeps its contents
+  ---
+  duration_ms: 57.088376
+  type: 'test'
+  ...
+# Subtest: SIGKILL while saving a release leaves nothing behind; retry succeeds
+ok 51 - SIGKILL while saving a release leaves nothing behind; retry succeeds
+  ---
+  duration_ms: 301.176305
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "intent" while releasing: recovers to one release and a usable voucher
+ok 52 - SIGKILL at "intent" while releasing: recovers to one release and a usable voucher
+  ---
+  duration_ms: 1411.179319
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "sent" while releasing: recovers to one release and a usable voucher
+ok 53 - SIGKILL at "sent" while releasing: recovers to one release and a usable voucher
+  ---
+  duration_ms: 1392.291668
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "evidence" while releasing: recovers to one release and a usable voucher
+ok 54 - SIGKILL at "evidence" while releasing: recovers to one release and a usable voucher
+  ---
+  duration_ms: 1364.482154
+  type: 'test'
+  ...
+# Subtest: SIGKILL at "reconcile:in-tx" while releasing: recovers to one release and a usable voucher
+ok 55 - SIGKILL at "reconcile:in-tx" while releasing: recovers to one release and a usable voucher
+  ---
+  duration_ms: 1335.311598
+  type: 'test'
+  ...
+# Subtest: concurrent processes: workers race releases for the same operations; exactly one side is mined and the ledger agrees
+ok 56 - concurrent processes: workers race releases for the same operations; exactly one side is mined and the ledger agrees
+  ---
+  duration_ms: 1075.976251
+  type: 'test'
+  ...
+# 6 processes, common overlap 180.1 ms; originals mined: 50, releases mined: 10
+# Subtest: full signed lifecycle over HTTP; the server never sees a private key
+ok 57 - full signed lifecycle over HTTP; the server never sees a private key
+  ---
+  duration_ms: 119.94739
+  type: 'test'
+  ...
+# Subtest: forged, altered, expired and wrongly scoped intents are refused
+ok 58 - forged, altered, expired and wrongly scoped intents are refused
+  ---
+  duration_ms: 45.294055
+  type: 'test'
+  ...
+# Subtest: knowing an operation id does not let a stranger submit for it
+ok 59 - knowing an operation id does not let a stranger submit for it
+  ---
+  duration_ms: 36.377842
+  type: 'test'
+  ...
+# Subtest: payment events: forged, stale and non-final create nothing; two events for one payment give one identity
+ok 60 - payment events: forged, stale and non-final create nothing; two events for one payment give one identity
+  ---
+  duration_ms: 17.539746
+  type: 'test'
+  ...
+# Subtest: a captured transfer intent cannot be replayed after the voucher returns to the signer
+ok 61 - a captured transfer intent cannot be replayed after the voucher returns to the signer
+  ---
+  duration_ms: 65.212749
+  type: 'test'
+  ...
+# Subtest: strangers cannot read; malformed and oversized bodies never cause a 500
+ok 62 - strangers cannot read; malformed and oversized bodies never cause a 500
+  ---
+  duration_ms: 61.133497
+  type: 'test'
+  ...
+# Subtest: body limit returns 413 for fixed and chunked requests and preserves service availability
+ok 63 - body limit returns 413 for fixed and chunked requests and preserves service availability
+  ---
+  duration_ms: 30.755968
+  type: 'test'
+  ...
+# Subtest: a client that uploads everything before reading still gets its 413
+ok 64 - a client that uploads everything before reading still gets its 413
+  ---
+  duration_ms: 53.824569
+  type: 'test'
+  ...
+# Subtest: a declared oversized body is refused at once; the limit is exact; bad requests do not affect authorization
+ok 65 - a declared oversized body is refused at once; the limit is exact; bad requests do not affect authorization
+  ---
+  duration_ms: 32.360217
+  type: 'test'
+  ...
+# Subtest: oversized bodies get their 413 answer every time, and the connection stays usable
+ok 66 - oversized bodies get their 413 answer every time, and the connection stays usable
+  ---
+  duration_ms: 166.867689
+  type: 'test'
+  ...
+# Subtest: settles on its own, freezes a voucher whose block is reorganized away, and thaws it once mined again
+ok 67 - settles on its own, freezes a voucher whose block is reorganized away, and thaws it once mined again
+  ---
+  duration_ms: 59.034696
+  type: 'test'
+  ...
+# Subtest: a voucher thaws only when every step of its history is proven again
+ok 68 - a voucher thaws only when every step of its history is proven again
+  ---
+  duration_ms: 44.140166
+  type: 'test'
+  ...
+# Subtest: a proof is renewed only for an unproven operation, and only by a valid proof of that same transaction
+ok 69 - a proof is renewed only for an unproven operation, and only by a valid proof of that same transaction
+  ---
+  duration_ms: 43.351407
+  type: 'test'
+  ...
+# Subtest: when another transaction takes its place, the voucher stays frozen
+ok 70 - when another transaction takes its place, the voucher stays frozen
+  ---
+  duration_ms: 31.41973
+  type: 'test'
+  ...
+# Subtest: an explorer outage freezes nothing and loses nothing; work resumes when it ends
+ok 71 - an explorer outage freezes nothing and loses nothing; work resumes when it ends
+  ---
+  duration_ms: 67.177837
+  type: 'test'
+  ...
+# Subtest: a slow audit does not hold up settlement
+ok 72 - a slow audit does not hold up settlement
+  ---
+  duration_ms: 48.844255
+  type: 'test'
+  ...
+# Subtest: it stops when told to, and a database failure ends it with an error instead of silence
+ok 73 - it stops when told to, and a database failure ends it with an error instead of silence
+  ---
+  duration_ms: 64.850293
+  type: 'test'
+  ...
+# Subtest: a voucher that stays frozen does not keep the explorer busy: audits rest as long as they run
+ok 74 - a voucher that stays frozen does not keep the explorer busy: audits rest as long as they run
+  ---
+  duration_ms: 225.19857
+  type: 'test'
+  ...
+# Subtest: a failure in one loop stops both
+ok 75 - a failure in one loop stops both
+  ---
+  duration_ms: 49.809614
+  type: 'test'
+  ...
+# Subtest: a slow audit cannot undo a proof that another worker renewed meanwhile
+ok 76 - a slow audit cannot undo a proof that another worker renewed meanwhile
+  ---
+  duration_ms: 44.217107
+  type: 'test'
+  ...
+# Subtest: an audit fetches each block once and leaves deeply buried ones alone, but always re-checks a frozen voucher
+ok 77 - an audit fetches each block once and leaves deeply buried ones alone, but always re-checks a frozen voucher
+  ---
+  duration_ms: 45.74169
+  type: 'test'
+  ...
+# Subtest: signed issue, transfer and redeem project durable state that survives reopening
+ok 78 - signed issue, transfer and redeem project durable state that survives reopening
+  ---
+  duration_ms: 55.148675
+  type: 'test'
+  ...
+# Subtest: the durable ledger and a fresh TICK1 index agree on every voucher
+ok 79 - the durable ledger and a fresh TICK1 index agree on every voucher
+  ---
+  duration_ms: 84.658757
+  type: 'test'
+  ...
+# Subtest: mainnet is refused and a database cannot change network
+ok 80 - mainnet is refused and a database cannot change network
+  ---
+  duration_ms: 5.142425
+  type: 'test'
+  ...
+# Subtest: payment identity is global and its merchant comes from the account binding
+ok 81 - payment identity is global and its merchant comes from the account binding
+  ---
+  duration_ms: 12.599151
+  type: 'test'
+  ...
+# Subtest: sequential retry returns the same operation; changed content is refused
+ok 82 - sequential retry returns the same operation; changed content is refused
+  ---
+  duration_ms: 11.045232
+  type: 'test'
+  ...
+# Subtest: a repeated voucher id is refused by the reservation
+ok 83 - a repeated voucher id is refused by the reservation
+  ---
+  duration_ms: 16.197074
+  type: 'test'
+  ...
+# Subtest: submitted issue must match the reservation and be signed by that merchant
+ok 84 - submitted issue must match the reservation and be signed by that merchant
+  ---
+  duration_ms: 46.514075
+  type: 'test'
+  ...
+# Subtest: submitted transfer: forged signer, altered value, wrong recipient, burn and bad fee signature are refused
+ok 85 - submitted transfer: forged signer, altered value, wrong recipient, burn and bad fee signature are refused
+  ---
+  duration_ms: 51.455574
+  type: 'test'
+  ...
+# Subtest: stale outpoint, wrong owner, wrong merchant and in-flight voucher are refused at reservation
+ok 86 - stale outpoint, wrong owner, wrong merchant and in-flight voucher are refused at reservation
+  ---
+  duration_ms: 24.225435
+  type: 'test'
+  ...
+# Subtest: one funding input cannot back two operations
+ok 87 - one funding input cannot back two operations
+  ---
+  duration_ms: 42.820167
+  type: 'test'
+  ...
+# Subtest: database triggers block edited terms, resurrection, revision skips, candidate and audit tampering
+ok 88 - database triggers block edited terms, resurrection, revision skips, candidate and audit tampering
+  ---
+  duration_ms: 35.29337
+  type: 'test'
+  ...
+# Subtest: expired lease is fenced; the new owner continues
+ok 89 - expired lease is fenced; the new owner continues
+  ---
+  duration_ms: 22.420212
+  type: 'test'
+  ...
+# Subtest: a caller assertion is not evidence; unknown survives an outage
+ok 90 - a caller assertion is not evidence; unknown survives an outage
+  ---
+  duration_ms: 35.540824
+  type: 'test'
+  ...
+# Subtest: lost broadcast response is resolved by evidence without a second transaction
+ok 91 - lost broadcast response is resolved by evidence without a second transaction
+  ---
+  duration_ms: 22.83088
+  type: 'test'
+  ...
+# Subtest: voucher moved outside the ledger becomes conflict and freezes
+ok 92 - voucher moved outside the ledger becomes conflict and freezes
+  ---
+  duration_ms: 35.235464
+  type: 'test'
+  ...
+# Subtest: losing only the fee input leaves the voucher usable
+ok 93 - losing only the fee input leaves the voucher usable
+  ---
+  duration_ms: 60.978066
+  type: 'test'
+  ...
+# Subtest: a proven issue conflict lets the paid customer be reissued exactly once
+ok 94 - a proven issue conflict lets the paid customer be reissued exactly once
+  ---
+  duration_ms: 29.213575
+  type: 'test'
+  ...
+# Subtest: reorg freezes the voucher; restored proof thaws it
+ok 95 - reorg freezes the voucher; restored proof thaws it
+  ---
+  duration_ms: 21.986638
+  type: 'test'
+  ...
+# Subtest: confirmation depth is enforced
+ok 96 - confirmation depth is enforced
+  ---
+  duration_ms: 29.107831
+  type: 'test'
+  ...
+# Subtest: revoked merchant key stops new activity; a cancelled reservation frees the voucher
+ok 97 - revoked merchant key stops new activity; a cancelled reservation frees the voucher
+  ---
+  duration_ms: 30.232485
+  type: 'test'
+  ...
+# Subtest: an explorer outage during a proof audit is an error, not a reorg: nothing is frozen
+ok 98 - an explorer outage during a proof audit is an error, not a reorg: nothing is frozen
+  ---
+  duration_ms: 21.064689
+  type: 'test'
+  ...
+# Subtest: one unreadable block does not hide a reorg elsewhere: the audit checks the rest, freezes only what is disproved, then rejects as incomplete
+ok 99 - one unreadable block does not hide a reorg elsewhere: the audit checks the rest, freezes only what is disproved, then rejects as incomplete
+  ---
+  duration_ms: 40.550903
+  type: 'test'
+  ...
+# Subtest: real testnet block 1776394: header work and transaction inclusion verify
+ok 100 - real testnet block 1776394: header work and transaction inclusion verify
+  ---
+  duration_ms: 1.410999
+  type: 'test'
+  ...
+1..100
+# tests 100
+# suites 0
+# pass 100
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19437.560654
