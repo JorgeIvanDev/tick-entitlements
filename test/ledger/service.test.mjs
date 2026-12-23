@@ -1,3 +1,4 @@
+import { connect } from 'node:net';
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { createService, signIntent, signPaymentEvent } from '../../dist/ledger/index.js'; import { hex, pub, sign, terms, world } from './fixture.mjs';
 const AUD = 'tick-test', SECRET = 'test-only-secret', paid = { paymentId: 'pay1', cents: 5000, currency: 'USD', status: 'succeeded' };
 async function api(t) {
@@ -36,4 +37,30 @@ test('body limit returns 413 for fixed and chunked requests and preserves servic
   const health = await fetch(a.base + '/healthz', { signal: AbortSignal.timeout(5000) });
   assert.equal(health.status, 200); assert.equal((await health.json()).ok, true);
   assert.equal((await a.post('/v1/issue', '{')).status, 400);
+});
+
+// Raw sockets, because fetch reads the answer while it is still uploading and so hides a lost one.
+const rawPost = (base, head, chunks = []) => new Promise((resolve) => {
+  const started = Date.now(), c = connect(Number(new URL(base).port), '127.0.0.1'); let out = '', error = '', firstByteMs = null;
+  c.setTimeout(9000, () => c.destroy()); c.on('data', (d) => { firstByteMs ??= Date.now() - started; out += d; if (!chunks.length) c.end(); }); c.on('error', (e) => { error = e.code; });
+  c.on('close', () => resolve({ status: Number(/^HTTP\/1\.1 (\d+)/.exec(out)?.[1] ?? 0), body: out.split('\r\n\r\n')[1] ?? '', error, firstByteMs }));
+  if (chunks.length) c.pause();
+  c.on('connect', async () => { c.write(`POST /v1/issue HTTP/1.1\r\nHost: x\r\n${head}\r\n\r\n`); for (const b of chunks) { if (c.destroyed) break; await new Promise((ok) => c.write(b, () => ok())); } c.resume(); });
+});
+test('a client that uploads everything before reading still gets its 413', async (t) => {
+  const a = await api(t), part = Buffer.alloc(50000, 120), framed = Buffer.concat([Buffer.from('c350\r\n'), part, Buffer.from('\r\n')]);
+  for (const count of [12, 400]) for (const chunked of [false, true]) {
+    const r = await rawPost(a.base, chunked ? 'Transfer-Encoding: chunked' : `Content-Length: ${count * part.length}`, chunked ? [...Array(count).fill(framed), Buffer.from('0\r\n\r\n')] : Array(count).fill(part));
+    assert.deepEqual([r.status, r.error, r.body], [413, '', '{"error":"body too large"}'], `${count} parts, chunked ${chunked}`);
+  }
+});
+test('a declared oversized body is refused at once; the limit is exact; bad requests do not affect authorization', async (t) => {
+  const a = await api(t), { cafe, alice, eve } = a.k;
+  const huge = await rawPost(a.base, 'Content-Length: 999999999'); assert.equal(huge.status, 413); assert.ok(huge.firstByteMs < 2000, `answered after ${huge.firstByteMs} ms`);
+  assert.equal((await a.post('/v1/issue', ' '.repeat(512 * 1024 - 4) + 'null')).status, 401); assert.equal((await a.post('/v1/issue', ' '.repeat(512 * 1024 - 3) + 'null')).status, 413);
+  assert.equal((await rawPost(a.base, 'Transfer-Encoding: chunked', [Buffer.from('ZZ\r\n')])).status, 400);
+  const p = (await a.event(paid)).body.paymentIdentity, payload = { merchantKey: pub(cafe), owner: pub(alice), cents: 5000, termsHash: terms, paymentIdentity: p };
+  assert.equal((await a.post('/v1/issue', a.env('issue', payload, [eve]))).status, 401);
+  const padded = { ...a.env('issue', payload, [cafe]), padding: 'x'.repeat(600000) }; assert.equal((await a.post('/v1/issue', padded)).status, 413);
+  const good = await a.post('/v1/issue', a.env('issue', payload, [cafe])); assert.equal(good.status, 202); assert.equal(good.body.created, true);
 });
