@@ -68,6 +68,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence
           TICK_NETWORK=test node --no-warnings dist/cli/probe.js 2>&1 | tee evidence/probe.log
+          node --no-warnings scripts/probe-relay.mjs 2>&1 | tee evidence/relay.log
           npm run build:web && LIVE_RELAY=1 node scripts/smoke-web.mjs 2>&1 | tee evidence/demo.log
       - name: Status
         if: inputs.mode == 'status'

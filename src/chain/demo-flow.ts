@@ -15,6 +15,7 @@ import { TestnetKey, buildIssueTx, buildRedeemTx, buildSplitTx, buildTransferTx,
 import type { SourceUtxo } from './sdk.js';
 import { sdkCrypto } from './sdk-crypto.js';
 import type { BroadcastResult, TestnetClient } from './testnet.js';
+import { refusedOutright, verdictOf } from './tx-status.js';
 
 export const DEMO_TERMS = [
   'Cafe Tick $25.00 voucher (TICK1, BSV testnet demonstration).',
@@ -47,9 +48,6 @@ const SPONSOR_SLOTS = 5;
 export const MIN_FUNDING = SPLIT_EACH * (MERCHANT_SLOTS + SPONSOR_SLOTS) + 2_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const GOOD = new Set(['SEEN_ON_NETWORK', 'MINED', 'IMMUTABLE', 'ACCEPTED_BY_NETWORK', 'SENT_TO_NETWORK', 'RECEIVED', 'ACCEPTED', 'STORED']);
-const BAD = new Set(['REJECTED', 'DOUBLE_SPEND_ATTEMPTED']);
-
 export class DemoRun {
   readonly records: StepRecord[] = [];
   readonly index: VoucherIndex;
@@ -66,7 +64,12 @@ export class DemoRun {
   voucherA?: { id: string; genesis: Transaction; current: SourceUtxo };
   voucherB?: { id: string; genesis: Transaction; current: SourceUtxo };
 
-  constructor(keys: DemoKeys, client: TestnetClient, log: (line: string) => void = () => {}) {
+  readonly #pollMs: number;
+  readonly #waitMs: number;
+
+  constructor(keys: DemoKeys, client: TestnetClient, log: (line: string) => void = () => {}, timing: { pollMs?: number; waitMs?: number } = {}) {
+    this.#pollMs = timing.pollMs ?? 2_000;
+    this.#waitMs = timing.waitMs ?? 60_000;
     this.keys = keys;
     this.client = client;
     this.log = log;
@@ -81,43 +84,54 @@ export class DemoRun {
     return r;
   }
 
-  /** Polls the broadcaster until the status is final-good, final-bad, or time runs out. */
-  async #settle(txid: string, waitMs = 20_000): Promise<string> {
-    const deadline = Date.now() + waitMs;
-    let last = 'UNKNOWN';
-    while (Date.now() < deadline) {
+  /** Polls the broadcaster until the network has accepted or refused the transaction, or time runs out. */
+  async #settle(txid: string): Promise<{ status: string; info: string }> {
+    const deadline = Date.now() + this.#waitMs;
+    let last = { status: 'UNKNOWN', info: '' };
+    for (;;) {
       try {
         const s = await this.client.broadcastStatus(txid);
-        last = typeof s.txStatus === 'string' ? s.txStatus : `HTTP_${String(s.status ?? s.httpStatus ?? '?')}`;
-        if (BAD.has(last) || ['SEEN_ON_NETWORK', 'MINED', 'IMMUTABLE'].includes(last)) return last;
+        last = { status: typeof s.txStatus === 'string' ? s.txStatus : `HTTP_${String(s.status ?? s.httpStatus ?? '?')}`, info: typeof s.extraInfo === 'string' ? s.extraInfo.slice(0, 200) : '' };
+        if (verdictOf(last.status) !== 'undecided') return last;
       } catch {
         /* keep polling */
       }
-      await sleep(2_000);
+      if (Date.now() >= deadline) return last;
+      await sleep(this.#pollMs);
     }
-    return last;
   }
 
   async #send(step: string, tx: Transaction, expectation: 'accept' | 'reject', note: string, indexVerdict?: string): Promise<StepRecord> {
     const localScriptCheck = verifyScriptsLocally(tx);
     const txid = tx.id('hex');
-    let broadcast: BroadcastResult;
-    try {
-      broadcast = await this.client.broadcast(tx);
-    } catch (e) {
-      return this.#record({ step, expectation, outcome: 'error', passed: false, note: `broadcast threw: ${(e as Error).message}`, txid, localScriptCheck });
+    let broadcast: BroadcastResult = { ok: false, status: 'NOT_SENT', detail: '' };
+    // An overloaded or unreachable broadcaster queued nothing, so the same bytes are sent again.
+    for (let n = 1; n <= 4; n++) {
+      try {
+        broadcast = await this.client.broadcast(tx);
+      } catch (e) {
+        broadcast = { ok: false, status: 'UNREACHABLE', detail: (e as Error).message };
+      }
+      if (broadcast.ok || refusedOutright(broadcast.status)) break;
+      if (n < 4) await sleep(this.#pollMs * n);
     }
     let finalStatus = broadcast.status;
-    if (broadcast.ok) finalStatus = await this.#settle(txid, expectation === 'reject' ? 25_000 : 12_000);
-    const accepted = broadcast.ok && !BAD.has(finalStatus) && (GOOD.has(finalStatus) || finalStatus.startsWith('HTTP_2'));
-    const outcome = accepted ? 'accepted' : 'rejected';
+    let info = '';
+    let verdict = broadcast.ok ? 'undecided' : refusedOutright(broadcast.status) ? 'refused' : 'undecided';
+    if (broadcast.ok) {
+      ({ status: finalStatus, info } = await this.#settle(txid));
+      verdict = verdictOf(finalStatus);
+      // PENDING_RETRY means every delivery failed. That is enough for an attack; a real step must be accepted.
+      if (expectation === 'reject' && finalStatus === 'PENDING_RETRY') verdict = 'refused';
+    }
+    const accepted = verdict === 'accepted';
     if (accepted) this.txs.set(txid, tx);
     const rec: StepRecord = {
       step,
       expectation,
-      outcome,
-      passed: (expectation === 'accept') === accepted,
-      note,
+      outcome: accepted ? 'accepted' : verdict === 'refused' ? 'rejected' : 'error',
+      passed: expectation === 'accept' ? accepted : verdict === 'refused',
+      note: `${note}${verdict === 'undecided' ? `. The network gave no decision (${finalStatus})` : ''}${info ? `. ${info}` : ''}`,
       txid,
       broadcast,
       finalStatus,
