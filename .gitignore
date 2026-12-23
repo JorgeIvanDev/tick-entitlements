@@ -9,4 +9,6 @@ web/lib/
 evidence/private/
 .vercel/
 web/index.html
+web/shop.html
+web/wallet.html
 .build-commit

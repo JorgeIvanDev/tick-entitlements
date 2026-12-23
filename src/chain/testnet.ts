@@ -128,6 +128,23 @@ export class TestnetClient {
     return r.txid ? { ...failure, txid: r.txid } : failure;
   }
 
+  /** Sends a transaction already in Extended Format. A rejection is returned, not thrown. */
+  async broadcastEf(hex: string): Promise<BroadcastResult> {
+    if (!HEX_RE.test(hex)) fail('BAD_TX', 'not hex');
+    const url = this.#relay ? `${this.#relay}/broadcast` : assertTestnetEndpoint(`${TESTNET_ENDPOINTS.broadcaster}/tx`);
+    const res = await this.#fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rawTx: hex }) });
+    return interpretBroadcaster(res.status, (await res.json().catch(() => ({}))) as Record<string, unknown>);
+  }
+
+  /** The transaction that spent an output, or null. 404 means unspent; any other failure throws. */
+  async spentBy(txid: string, vout: number): Promise<string | null> {
+    if (!TXID_RE.test(txid) || !Number.isSafeInteger(vout) || vout < 0) fail('BAD_FIELD', 'bad outpoint');
+    const res = await this.#fetch(this.#woc(`tx/${txid}/${vout}/spent`), { headers: { Accept: 'application/json' } });
+    if (res.status === 404) return null;
+    const body = res.ok ? ((await res.json()) as { txid?: unknown }) : null;
+    return typeof body?.txid === 'string' && TXID_RE.test(body.txid) ? body.txid : fail('MISSING_EVIDENCE', `explorer returned HTTP ${res.status}`);
+  }
+
   /** Broadcaster's view of a transaction (txStatus, competingTxs for double spends). */
   async broadcastStatus(txid: string): Promise<Record<string, unknown>> {
     if (!TXID_RE.test(txid)) fail('BAD_FIELD', 'bad txid');

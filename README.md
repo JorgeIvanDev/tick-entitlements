@@ -4,7 +4,7 @@ Reusable voucher infrastructure for Tick Enterprises on BSV. A **TICK1 voucher**
 
 > **Testnet only.** There is no mainnet code path. Coins and vouchers in this project have no value. Not a payment product. No merchant pilot until legal, payment, security and recovery review (see `legacy/v0.1/README.md`, "Commercial guardrails", which still apply unchanged).
 >
-> **Live:** on 2026-12-23 the first Tick voucher was issued, transferred and redeemed on BSV testnet. Transactions and limits: [docs/EVIDENCE.md](docs/EVIDENCE.md). Demo: https://tick-entitlements.vercel.app
+> **Live:** on 2026-12-23 the first Tick voucher was issued, transferred and redeemed on BSV testnet. Transactions and limits: [docs/EVIDENCE.md](docs/EVIDENCE.md). Demo: https://tick-entitlements.vercel.app. A shop and a customer can also use their own phones: [docs/TWO-PHONES.md](docs/TWO-PHONES.md).
 
 ## What changed from v0.1
 
@@ -33,10 +33,13 @@ src/ledger/     durable SQLite ledger, workers, proofs, signed HTTP API (server 
 sim/            simulated chain for tests; not a network
 src/chain/      @bsv/sdk 4.0.1: tx builders, SDK CryptoPort, testnet client, demo flow
 src/cli/        keys.ts (offline key generation), lifecycle.ts (testnet run + evidence)
-web/, api/      mobile demo (in-browser keys, offline self-test) + testnet-only relay
+src/phones/     the shop phone and the customer phone: codes, vouchers, approval (docs/TWO-PHONES.md)
+src/qr/         QR code generator without dependencies
+web/, api/      mobile demo, shop page, wallet page (in-browser keys, offline self-test) + testnet-only relay
 test/core/      48 tests with real signed transactions (run anywhere)
-test/ledger/    110 ledger tests, including separate-process, SIGKILL, reorganization and stuck-transaction tests
-test/chain/     SDK interop + client tests (need the real SDK; run in CI)
+test/ledger/    111 ledger tests, including separate-process, SIGKILL, reorganization and stuck-transaction tests
+test/phones/    19 tests of the two phones, including attacks, on a stand-in network that checks scripts
+test/chain/     SDK interop + client tests, including what the phones build (need the real SDK; run in CI)
 legacy/v0.1/    original model, its 19 tests, and the 11 audit probes
 ```
 

@@ -66,11 +66,17 @@ jobs:
       - name: SDK interop and testnet-client tests (offline, no keys)
         run: set -o pipefail; npm run test:chain 2>&1 | tee ci-out/chain.log
 
+      - name: Two phones, a shop and a customer (signed transactions, stand-in network)
+        run: set -o pipefail; npm run test:phones 2>&1 | tee ci-out/phones.log
+
       - name: Build demo
         run: set -o pipefail; npm run build:web 2>&1 | tee ci-out/web.log
 
       - name: Open the demo in Chrome at phone size and run its self-test
         run: set -o pipefail; node scripts/smoke-web.mjs 2>&1 | tee ci-out/demo.log
+
+      - name: Play the shop and the customer in Chrome as two separate phones
+        run: set -o pipefail; node --no-warnings scripts/two-phones.mjs 2>&1 | tee ci-out/two-phones.log
 
       - name: Guards (no mainnet endpoints, no key material)
         run: set -o pipefail; node scripts/check-guards.mjs 2>&1 | tee ci-out/guards.log
