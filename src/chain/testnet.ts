@@ -92,13 +92,16 @@ export class TestnetClient {
     return tx;
   }
 
+  /** Spendable coins, unconfirmed ones included (height 0). An explorer error is never read as "no coins". */
   async utxos(address: string): Promise<Utxo[]> {
     decodeTestnetAddress(address, sdkCrypto.sha256);
-    const body = (await (await this.#get(this.#woc(`address/${address}/unspent`))).json()) as unknown;
-    const list = Array.isArray(body) ? body : Array.isArray((body as { result?: unknown }).result) ? (body as { result: unknown[] }).result : [];
-    return list.flatMap((u) => {
-      const x = u as { tx_hash?: string; tx_pos?: number; value?: number; height?: number };
-      return typeof x.tx_hash === 'string' && TXID_RE.test(x.tx_hash) && Number.isSafeInteger(x.tx_pos) && Number.isSafeInteger(x.value)
+    const body = (await (await this.#get(this.#woc(`address/${address}/unspent/all`))).json()) as { result?: unknown; error?: unknown } | null;
+    if (body?.error) fail('MISSING_EVIDENCE', `explorer could not list coins: ${clip(body.error, 200)}`);
+    const list = body?.result === null ? [] : body?.result;
+    if (!Array.isArray(list)) return fail('MISSING_EVIDENCE', 'explorer returned no coin list');
+    return list.flatMap((u: unknown) => {
+      const x = u as { tx_hash?: string; tx_pos?: number; value?: number; height?: number; isSpentInMempoolTx?: boolean };
+      return x.isSpentInMempoolTx !== true && typeof x.tx_hash === 'string' && TXID_RE.test(x.tx_hash) && Number.isSafeInteger(x.tx_pos) && Number.isSafeInteger(x.value)
         ? [{ txid: x.tx_hash, vout: x.tx_pos!, satoshis: x.value!, height: x.height ?? 0 }]
         : [];
     });

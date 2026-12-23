@@ -348,15 +348,18 @@ export class Store {
   }
   /**
    * Re-verify confirmed operations (reorg check). A failed proof freezes the voucher; recovery thaws it.
-   * If the header source cannot answer, this rejects and freezes nothing: an outage is not a reorg.
+   * An outage is not a reorg: an operation whose block cannot be fetched keeps its state. The others
+   * are still checked, and then this rejects, so an incomplete audit never looks like a clean one.
    */
   async auditProofs(headers: HeaderSource, minConfirmations: number): Promise<string[]> {
     const bad: string[] = [];
     const ops = this.#all<Operation>("SELECT * FROM operations WHERE state='confirmed'");
     const tip = ops.length ? await headers.tipHeight() : 0;
+    const unread: string[] = [];
     for (const op of ops) {
       const e = JSON.parse(op.evidence!) as InclusionProof & { blockHash: string };
-      const header = await headers.headerAt(e.height);
+      let header: string | null;
+      try { header = await headers.headerAt(e.height); } catch (x) { unread.push((x as Error).message); continue; }
       const seen: HeaderSource = { headerAt: () => header, tipHeight: () => tip };
       let ok = 0;
       try { ok = (await verifyInclusion({ network: this.network, rawTx: Uint8Array.from(op.candidate!), proof: e, headers: seen, minConfirmations })).blockHash === e.blockHash ? 1 : 0; } catch { /* stays 0 */ }
@@ -368,6 +371,7 @@ export class Store {
         this.#log(op.id, ok ? 'proof-restored' : 'proof-invalidated');
       });
     }
+    if (unread.length) throw new Error(`audit incomplete: ${unread.length} of ${ops.length} operations could not be checked: ${unread[0]}`);
     return bad;
   }
 }

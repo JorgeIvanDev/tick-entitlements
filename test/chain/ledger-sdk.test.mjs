@@ -1,8 +1,8 @@
 // Requires the real @bsv/sdk (runs in CI). SDK-built, SDK-signed transactions through the durable
 // ledger on the SIMULATED chain, plus the testnet connector with an injected fetch. No network.
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { test } from 'node:test'; import { DatabaseSync } from 'node:sqlite'; import assert from 'node:assert/strict'; import { mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { Transaction } from '@bsv/sdk'; import { C, P, fundingTx } from '../core/fixtures.mjs'; import { TestnetKey, buildIssueTx, buildRedeemTx, buildSplitTx, buildTransferTx, txView, verifyScriptsLocally } from '../../dist/chain/sdk.js'; import { sdkCrypto } from '../../dist/chain/sdk-crypto.js'; import { testnetLedgerChain } from '../../dist/chain/ledger-chain.js'; import { TestnetClient } from '../../dist/chain/testnet.js'; import { politeFetch } from '../../dist/chain/polite-fetch.js'; import { runLedgerLifecycle } from '../../dist/chain/ledger-run.js';
-import { Store, verifyInclusion, workOnce } from '../../dist/ledger/index.js'; import { SimChain } from '../../sim/chain.mjs';
+import { Store, verifyInclusion, workOnce } from '../../dist/ledger/index.js'; import { SimChain } from '../../sim/chain.mjs'; import { world } from '../ledger/fixture.mjs';
 const hex = P.bytesToHex;
 async function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), 'tick-sdk-')), store = new Store(join(dir, 'l.db'), { network: 'simulation' }), chain = new SimChain(join(dir, 'c.db')); t.after(() => { store.close(); chain.close(); rmSync(dir, { recursive: true, force: true }); });
@@ -34,14 +34,23 @@ test('testnet connector: a mined double spend is reported as a conflict that ver
   const chain = testnetLedgerChain({ broadcaster: { broadcast: async () => ({ ok: true, status: '', detail: '' }) }, fetch: async (u) => { const b = u.endsWith('/spent') ? { txid, vin: 0 } : u.endsWith(`/tx/hash/${txid}`) ? { blockheight: height } : u.endsWith(`/tx/${txid}/proof/tsc`) ? [{ index: 0, nodes: [] }] : null; return u.endsWith('/hex') ? new Response(P.bytesToHex(other)) : new Response(JSON.stringify(b), { status: b ? 200 : 404 }); } });
   const w = await setup(t), e = await chain.evidence(w.raw(w.genesis)); assert.equal(P.txidOf(e.conflict.rawTx, C.sha256), txid); assert.equal(e.conflict.proof.height, 1); height = 0; assert.equal(await chain.evidence(w.raw(w.genesis)), null);
 });
+test('testnet connector: a lost first broadcast is sent again whether the explorer knows the parent (404) or not (400); an outage is still an error', async (t) => {
+  for (const [code, sends, error] of [[404, 3], [400, 3], [503, 1, /HTTP 503/]]) {
+    const w = world(t); w.prepare(1); let n = 0; const chain = testnetLedgerChain({ broadcaster: { broadcast: async () => { n++; throw Error('network down'); } }, fetch: async (u) => new Response('', { status: u.endsWith('/spent') ? code : 404 }) });
+    let r; for (let i = 0; i < 3; i++) { r = await workOnce({ store: w.store, chain, worker: 'w', retryMs: 0 }); await new Promise((ok) => setTimeout(ok, 2)); }
+    assert.equal(n, sends, `HTTP ${code}`); if (error) assert.match(r.error, error); else assert.deepEqual([r.state, r.error], ['unknown', undefined]);
+  }
+});
 test('full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'tick-run-')), chain = new SimChain(join(dir, 'c.db')), keys = Object.fromEntries(['merchant', 'sponsor', 'alice', 'bob', 'eve'].map((r) => [r, TestnetKey.generate()])); t.after(() => { chain.close(); rmSync(dir, { recursive: true, force: true }); });
   const funding = fundingTx({ pkh: keys.merchant.pubKeyHash }, 1, 50_000n), raws = new Map([[funding.txid, funding.raw]]); let asked = 0;
   // The simulated chain runs no scripts, so this stand-in network checks them, as real nodes do.
   const client = { broadcastStatus: async () => ({ txStatus: 'REJECTED' }), utxos: async () => (asked++ ? [{ txid: funding.txid, vout: 0, satoshis: 50_000, height: 0 }] : []), transaction: async (id) => Transaction.fromHex(hex(raws.get(id))), broadcast: async (tx) => { if (!verifyScriptsLocally(tx)) return { ok: false, status: 'REJECTED', detail: 'script failed' }; try { chain.broadcast(txView(tx).raw); raws.set(tx.id('hex'), txView(tx).raw); return { ok: true, status: 'ACCEPTED', detail: '', txid: tx.id('hex') }; } catch (e) { return { ok: false, status: 'REJECTED', detail: e.message }; } } };
-  const port = { headers: chain.headers, evidence: (r) => chain.evidence(r), broadcast: (r) => { chain.broadcast(r); raws.set(P.txidOf(r, C.sha256), r); } };
+  // While it asks for evidence, the worker must hold a lease longer than the explorer's retries can take.
+  let lease = Infinity; const seen = () => { const db = new DatabaseSync(join(dir, 'l.db'), { readOnly: true }); lease = Math.min(lease, db.prepare('SELECT max(lease_until) m FROM operations').get().m - Date.now()); db.close(); };
+  const port = { headers: chain.headers, evidence: (r) => { seen(); return chain.evidence(r); }, broadcast: (r) => { chain.broadcast(r); raws.set(P.txidOf(r, C.sha256), r); } };
   const e = await runLedgerLifecycle({ network: 'simulation', keys, client, chain: port, dbPath: join(dir, 'l.db'), pollMs: 1, fundingTimeoutMs: 5000, settleTimeoutMs: 5000 });
-  assert.deepEqual(e.steps.filter((s) => !s.passed), []); assert.equal(e.allPassed, true); assert.equal(e.voucher.status, 'redeemed'); assert.equal(e.transactions.length, 4); assert.ok(e.transactions.slice(1).every((x) => /^[0-9a-f]{64}$/.test(x.blockHash))); assert.ok(e.steps.length >= 12); const json = JSON.stringify(e); for (const k of Object.values(keys)) { assert.ok(!json.includes(k.toWif())); assert.ok(!json.includes(hex(k.privateKeyBytes))); }
+  assert.deepEqual(e.steps.filter((s) => !s.passed), []); assert.equal(e.allPassed, true); assert.ok(lease > 10 * 60_000 && lease < Infinity, `lease ${lease} ms`); assert.equal(e.voucher.status, 'redeemed'); assert.equal(e.transactions.length, 4); assert.ok(e.transactions.slice(1).every((x) => /^[0-9a-f]{64}$/.test(x.blockHash))); assert.ok(e.steps.length >= 12); const json = JSON.stringify(e); for (const k of Object.values(keys)) { assert.ok(!json.includes(k.toWif())); assert.ok(!json.includes(hex(k.privateKeyBytes))); }
 });
 test('full ledger lifecycle runner reports a funding timeout as a failure', async (t) => { const dir = mkdtempSync(join(tmpdir(), 'tick-run-')); t.after(() => rmSync(dir, { recursive: true, force: true })); const keys = Object.fromEntries(['merchant', 'sponsor', 'alice', 'bob', 'eve'].map((r) => [r, TestnetKey.generate()])); const e = await runLedgerLifecycle({ network: 'simulation', keys, client: { utxos: async () => [] }, chain: {}, dbPath: join(dir, 'l.db'), pollMs: 1, fundingTimeoutMs: 20, settleTimeoutMs: 20 }); assert.equal(e.allPassed, false); assert.match(e.steps[0].note, /no funding/); });
 test('polite fetch: retries reads after 429, 5xx and network errors, spaces requests, never repeats a POST', async () => {
