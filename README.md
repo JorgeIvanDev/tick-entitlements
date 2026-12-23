@@ -3,6 +3,8 @@
 Reusable voucher infrastructure for Tick Enterprises on BSV. A **TICK1 voucher** is a 1-satoshi output that carries merchant-signed terms (value, currency, terms digest) and is locked to its holder's key. Transfers and redemptions are real BSV transactions. A verifier derives each voucher's state from the transaction graph.
 
 > **Testnet only.** There is no mainnet code path. Coins and vouchers in this project have no value. Not a payment product. No merchant pilot until legal, payment, security and recovery review (see `legacy/v0.1/README.md`, "Commercial guardrails", which still apply unchanged).
+>
+> **Live:** on 2026-12-23 the first Tick voucher was issued, transferred and redeemed on BSV testnet. Transactions and limits: [docs/EVIDENCE.md](docs/EVIDENCE.md). Demo: https://tick-entitlements.vercel.app
 
 ## What changed from v0.1
 
