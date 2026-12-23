@@ -1,0 +1,194 @@
+
+> tick-entitlements@0.3.0 test:legacy
+> tsc -p legacy/v0.1/tsconfig.json && node --test legacy/v0.1/test/*.test.mjs legacy/v0.1/audit/*.test.mjs
+
+TAP version 13
+# Subtest: AUDIT W1: authorization is a caller-supplied string, so any caller can act as any owner
+ok 1 - AUDIT W1: authorization is a caller-supplied string, so any caller can act as any owner
+  ---
+  duration_ms: 0.917612
+  type: 'test'
+  ...
+# Subtest: AUDIT W2: outpoints are free-form strings never bound to a transaction
+ok 2 - AUDIT W2: outpoints are free-form strings never bound to a transaction
+  ---
+  duration_ms: 0.876371
+  type: 'test'
+  ...
+# Subtest: AUDIT W3: one payment reference funds vouchers at two merchants
+ok 3 - AUDIT W3: one payment reference funds vouchers at two merchants
+  ---
+  duration_ms: 0.204644
+  type: 'test'
+  ...
+# Subtest: AUDIT W4: caller-chosen voucher ids let one merchant squat another merchant's id
+ok 4 - AUDIT W4: caller-chosen voucher ids let one merchant squat another merchant's id
+  ---
+  duration_ms: 0.379494
+  type: 'test'
+  ...
+# Subtest: AUDIT W5: a retried redemption after success is indistinguishable from a conflict
+ok 5 - AUDIT W5: a retried redemption after success is indistinguishable from a conflict
+  ---
+  duration_ms: 0.260276
+  type: 'test'
+  ...
+# Subtest: AUDIT W6: transfer history is overwritten, so previous holders are unrecoverable
+ok 6 - AUDIT W6: transfer history is overwritten, so previous holders are unrecoverable
+  ---
+  duration_ms: 0.150844
+  type: 'test'
+  ...
+# Subtest: AUDIT W7: replaying the issuance request reveals the current holder to the original payer
+ok 7 - AUDIT W7: replaying the issuance request reveals the current holder to the original payer
+  ---
+  duration_ms: 0.187088
+  type: 'test'
+  ...
+# Subtest: AUDIT W8: rebuilding a failed issuance with a new outpoint is rejected as a replay mismatch
+ok 8 - AUDIT W8: rebuilding a failed issuance with a new outpoint is rejected as a replay mismatch
+  ---
+  duration_ms: 0.157564
+  type: 'test'
+  ...
+# Subtest: AUDIT W9: no upper bound on denomination
+ok 9 - AUDIT W9: no upper bound on denomination
+  ---
+  duration_ms: 0.313976
+  type: 'test'
+  ...
+# Subtest: AUDIT W10: identifiers have no length or character limits
+ok 10 - AUDIT W10: identifiers have no length or character limits
+  ---
+  duration_ms: 5.447159
+  type: 'test'
+  ...
+# Subtest: AUDIT W11: redemption leaves no receipt; the redeemed state still carries the old outpoint
+ok 11 - AUDIT W11: redemption leaves no receipt; the redeemed state still carries the old outpoint
+  ---
+  duration_ms: 0.238404
+  type: 'test'
+  ...
+# Subtest: issue and account in cents
+ok 12 - issue and account in cents
+  ---
+  duration_ms: 1.641838
+  type: 'test'
+  ...
+# Subtest: unknown merchant cannot issue
+ok 13 - unknown merchant cannot issue
+  ---
+  duration_ms: 0.346715
+  type: 'test'
+  ...
+# Subtest: other merchant cannot issue
+ok 14 - other merchant cannot issue
+  ---
+  duration_ms: 0.135591
+  type: 'test'
+  ...
+# Subtest: invalid monetary values
+ok 15 - invalid monetary values
+  ---
+  duration_ms: 0.187438
+  type: 'test'
+  ...
+# Subtest: invalid commitment
+ok 16 - invalid commitment
+  ---
+  duration_ms: 0.207908
+  type: 'test'
+  ...
+# Subtest: duplicate payment is idempotent
+ok 17 - duplicate payment is idempotent
+  ---
+  duration_ms: 0.133689
+  type: 'test'
+  ...
+# Subtest: mismatched replay rejected
+ok 18 - mismatched replay rejected
+  ---
+  duration_ms: 0.123744
+  type: 'test'
+  ...
+# Subtest: duplicate voucher id rejected
+ok 19 - duplicate voucher id rejected
+  ---
+  duration_ms: 0.17525
+  type: 'test'
+  ...
+# Subtest: duplicate outpoint rejected
+ok 20 - duplicate outpoint rejected
+  ---
+  duration_ms: 0.278824
+  type: 'test'
+  ...
+# Subtest: transfer preserves terms and denomination
+ok 21 - transfer preserves terms and denomination
+  ---
+  duration_ms: 0.382047
+  type: 'test'
+  ...
+# Subtest: wrong owner cannot transfer
+ok 22 - wrong owner cannot transfer
+  ---
+  duration_ms: 0.190072
+  type: 'test'
+  ...
+# Subtest: old state cannot be spent after transfer
+ok 23 - old state cannot be spent after transfer
+  ---
+  duration_ms: 0.169892
+  type: 'test'
+  ...
+# Subtest: cannot reuse historic outpoint
+ok 24 - cannot reuse historic outpoint
+  ---
+  duration_ms: 0.126048
+  type: 'test'
+  ...
+# Subtest: redemption needs both parties
+ok 25 - redemption needs both parties
+  ---
+  duration_ms: 0.146338
+  type: 'test'
+  ...
+# Subtest: redeem once then liability is zero
+ok 26 - redeem once then liability is zero
+  ---
+  duration_ms: 0.128471
+  type: 'test'
+  ...
+# Subtest: after transfer only new owner redeems
+ok 27 - after transfer only new owner redeems
+  ---
+  duration_ms: 0.106128
+  type: 'test'
+  ...
+# Subtest: returned state cannot be mutated
+ok 28 - returned state cannot be mutated
+  ---
+  duration_ms: 0.110574
+  type: 'test'
+  ...
+# Subtest: merchant liabilities isolated
+ok 29 - merchant liabilities isolated
+  ---
+  duration_ms: 0.092938
+  type: 'test'
+  ...
+# Subtest: replay after transfer returns current state without reissuing
+ok 30 - replay after transfer returns current state without reissuing
+  ---
+  duration_ms: 0.085757
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63.411942

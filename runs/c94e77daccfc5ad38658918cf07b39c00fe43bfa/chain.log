@@ -1,0 +1,122 @@
+
+> tick-entitlements@0.3.0 test:chain
+> node --no-warnings --test test/chain/*.test.mjs
+
+TAP version 13
+# Subtest: SDK-built issue, transfer and redeem pass through the durable ledger
+ok 1 - SDK-built issue, transfer and redeem pass through the durable ledger
+  ---
+  duration_ms: 150.18295
+  type: 'test'
+  ...
+# Subtest: SDK-built theft attempt is refused before it is saved
+ok 2 - SDK-built theft attempt is refused before it is saved
+  ---
+  duration_ms: 63.328289
+  type: 'test'
+  ...
+# Subtest: testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+ok 3 - testnet connector: requests only testnet URLs, attaches sources, returns evidence that verifies
+  ---
+  duration_ms: 45.208703
+  type: 'test'
+  ...
+# Subtest: testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+ok 4 - testnet connector: a mined double spend is reported as a conflict that verifies; an unmined one is not
+  ---
+  duration_ms: 46.055872
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+ok 5 - full ledger lifecycle runner passes on the simulated chain, including a restart and the attacks
+  ---
+  duration_ms: 249.985943
+  type: 'test'
+  ...
+# Subtest: full ledger lifecycle runner reports a funding timeout as a failure
+ok 6 - full ledger lifecycle runner reports a funding timeout as a failure
+  ---
+  duration_ms: 43.02743
+  type: 'test'
+  ...
+# Subtest: polite fetch: retries reads after 429, 5xx and network errors, spaces requests, never repeats a POST
+ok 7 - polite fetch: retries reads after 429, 5xx and network errors, spaces requests, never repeats a POST
+  ---
+  duration_ms: 106.54992
+  type: 'test'
+  ...
+# Subtest: CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+ok 8 - CryptoPort interop: node:crypto and @bsv/sdk agree on keys, hashes and signatures
+  ---
+  duration_ms: 248.732013
+  type: 'test'
+  ...
+# Subtest: TestnetKey: core address/WIF encoding matches the SDK
+ok 9 - TestnetKey: core address/WIF encoding matches the SDK
+  ---
+  duration_ms: 8.146666
+  type: 'test'
+  ...
+# Subtest: voucher lock is decodable by the official PushDrop template
+ok 10 - voucher lock is decodable by the official PushDrop template
+  ---
+  duration_ms: 8.014742
+  type: 'test'
+  ...
+# Subtest: core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+ok 11 - core-signed transactions pass the SDK interpreter (independent check of the core sighash)
+  ---
+  duration_ms: 25.001987
+  type: 'test'
+  ...
+# Subtest: SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+ok 12 - SDK-built lifecycle: split, issue, transfer, redeem — verified by the SDK interpreter AND the core index
+  ---
+  duration_ms: 87.797255
+  type: 'test'
+  ...
+# Subtest: SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+ok 13 - SDK-built attacks: unauthorized signer, double spend, duplicate redemption, altered value
+  ---
+  duration_ms: 198.039643
+  type: 'test'
+  ...
+# Subtest: toLockingScript preserves bytes exactly
+ok 14 - toLockingScript preserves bytes exactly
+  ---
+  duration_ms: 0.939305
+  type: 'test'
+  ...
+# Subtest: direct mode only ever requests allowlisted testnet URLs
+ok 15 - direct mode only ever requests allowlisted testnet URLs
+  ---
+  duration_ms: 34.77897
+  type: 'test'
+  ...
+# Subtest: mainnet addresses are refused before any request is made
+ok 16 - mainnet addresses are refused before any request is made
+  ---
+  duration_ms: 0.743417
+  type: 'test'
+  ...
+# Subtest: explorer responses are re-hashed: a transaction with the wrong txid is refused
+ok 17 - explorer responses are re-hashed: a transaction with the wrong txid is refused
+  ---
+  duration_ms: 2.348003
+  type: 'test'
+  ...
+# Subtest: relay mode routes through the same-origin relay and interprets broadcaster statuses
+ok 18 - relay mode routes through the same-origin relay and interprets broadcaster statuses
+  ---
+  duration_ms: 0.659483
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1067.86581
